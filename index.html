@@ -3843,7 +3843,7 @@ const nid=n=>I.findIndex(t=>t&&t[0]===n);
 const GRS=nid("Grass"),FLW=nid("Flower"),DSY=nid("Daisy"),BRK=nid("Brick Block")>0?nid("Brick Block"):nid("Bricks"),SGN=nid("Sign"),WHL=nid("Roulette Wheel"),CLD=nid("Cloud Block"),PTLB=nid("Portal"),DBXB=nid("Display Box"),DBKB=nid("Display Block");
 const SIGNS=new Set(I.map((t,i)=>t&&/Sign$/.test(t[0])&&t[0]!=="Shop Sign"?i:0).filter(Boolean));
 const FGR=I.length;I[FGR]=["Flower Grass","#3fbf45",4,720,30,.3];TEX[FGR]=cnv(64);URLS[FGR]=UPD.fgrass;SEEDS[FGR]=seedURL(TEX[FGR]);GEMV[FGR]=[1,3];
-NOSOLID.add(GRS);NOSOLID.add(FGR);
+NOSOLID.add(GRS);NOSOLID.add(FGR);NOSOLID.add(WHL);
 // Display Box dikeluarkan dari resep
 for(let i=R.length-1;i>=0;i--){if(R[i][2]===DBXB)R.splice(i,1);else for(const j of[0,1])if(R[i][j]===DBXB)R[i][j]=DBKB}
 if(!R.some(r=>r[2]===GRS))R.push([1,2,GRS]);
@@ -3879,11 +3879,16 @@ function blockUse(x,y){
   return true;
 }
 function drawExtras(){
+  const here=[];
   for(const[k,v]of Object.entries(S.signs||{})){
     const[x,y]=k.split(",").map(Number);
     if(!SIGNS.has(get(x,y))){delete S.signs[k];continue}
+    if(!loading&&death<=0&&atTile(x,y))here.push({x,y,v});
+  }
+  if(here.length){
+    const{x,y,v}=nearest(here);
     g.save();g.font="bold 9px Fredoka,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
-    const lines=v.match(/.{1,20}(\s|$)|\S{1,20}/g)||[v],w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*11+5,cx=(x+.5)*T,top=y*T-h-6;
+    const lines=v.match(/.{1,20}(\s|$)|\S{1,20}/g)||[v],w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*11+5,cx=(x+.5)*T,top=bubbleTop(y,h+3);
     g.fillStyle="#6b3e1c";g.fillRect(cx-w/2,top,w,h);g.fillRect(cx-3,top+h,6,3);
     g.fillStyle="#fff";lines.forEach((l,i)=>g.fillText(l.trim(),cx,top+8+i*11));g.restore();
   }
