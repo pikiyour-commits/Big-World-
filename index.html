@@ -1991,13 +1991,14 @@ function drawMoveLight(){
   g.restore();
 }
 // ---- emote ----
-const EMOTES={smile:"Tersenyum",mad:"Marah",love:"Jatuh cinta",bye:"Dadah",troll:"Troll",dance:"Menari"};
+const EMOTES={smile:"Tersenyum",mad:"Marah",love:"Jatuh cinta",bye:"Dadah",troll:"Troll",dance:"Menari",sad:"Sedih"};
 function emote(k){
   emo={k,end:k==="dance"?Infinity:performance.now()+(k==="troll"?3200:3000)};sit=false;
   if(k==="bye")waveT=3;
   if(!opt.sound||!audio())return;
   if(k==="troll")[520,700,480,760,430,820,390].forEach((f,i)=>tone(f,f*(i%2?.6:1.5),.11,"square",.07,i*.13));
   else if(k==="mad")tone(160,90,.3,"sawtooth",.08);
+  else if(k==="sad"){tone(440,330,.3);tone(330,220,.45,"square",.08,.3)}
   else{tone(660,880,.12);tone(880,1180,.14,"square",.08,.12)}
 }
 const emoNow=()=>emo&&performance.now()<emo.end?emo.k:null;
@@ -2017,6 +2018,11 @@ function emoFace(k,now,O="#3a2224"){
     openEye(528,595,45);openEye(699,595,45);
     R(590,705,25,25);R(612,687,112,25);R(722,705,25,25);
     const p=1+Math.sin(now/90)*.15;g.save();g.translate(785,490);g.scale(p,p);for(const [x,y,w,h] of [[-32,-12,22,12],[-22,-32,12,22],[10,-12,22,12],[10,-32,12,22],[-32,4,22,12],[-22,4,12,28],[10,4,22,12],[10,4,12,28]])R(x,y,w,h,"#e0101c");g.restore();
+  }else if(k==="sad"){
+    for(const [x,y] of [[520,545],[560,525],[600,505],[755,545],[715,525],[675,505]])R(x,y,48,22);
+    openEye(528,590,50);openEye(699,590,50);
+    R(590,712,25,25);R(612,694,112,22);R(722,712,25,25);
+    const t=(now%900)/900*75;for(const x of [545,780]){R(x,645+t,22,34,"#5fc8ff");R(x+6,635+t,10,12,"#5fc8ff")}
   }else if(k==="love"){
     const u=17*(1+Math.sin(now/110)*.12);heart(585,612,u);heart(755,612,u);
     R(565,585,u,u,"#ffd1e0");R(735,585,u,u,"#ffd1e0");
@@ -2719,7 +2725,7 @@ $("quest").onclick=questPanel;
 // ---- command developer ----
 let fly=false;
 const isDev=()=>me==="@Jax";
-const HELP="/sendtoserver <info>\n/give <item> [n]  ·  /givet (beri title ke pemain)\n/sendposition <nama> [off]  (gelar Mods)\n/supporter <nama> [off]  ·  /seed <item> [n]  ·  /gems <n>  ·  /exp <n>\n/find <item>  ·  /remove <item> [n]  ·  /itemcheck\n/clear (gems di lantai)  ·  /cleardrop  ·  /clearworld\n/1hit  ·  /grow  ·  /fly  ·  /naruto  ·  /unlock  ·  /infolock\n/warp <world>  ·  /renameworld <nama>  ·  /removeworld <world>\n/nick <nama|off>  ·  /ghost  ·  /ghostp  ·  /mode  ·  /give aksesoris  ·  /information <teks|off>\n/ban <nama> [menit] [alasan]  ·  /unban <nama>\n/mute <nama> [menit]  ·  /warn <nama> <pesan>\n/modchat <pesan>  ·  /history  ·  /profile <nama>  ·  /ridcheck\n/renameid <lama> <baru>\n/restart [detik]  (muat ulang untuk update)\n/timer <nama> <angka> <day|jam|menit|detik>\n/timer <nama> off  ·  /timer  (daftar)\nButuh server: /warpto, /ipcheck";
+const HELP="/keepevent <nama> <waktu>  ·  /outevent <nama> [durasi]\n/keepshop <item> <waktu>  ·  /outshop <item>\n/editweather <cuaca|off>\n/sb <pesan> (25.000 gems)  ·  /sad\n/sendtoserver <info>\n/give <item> [n]  ·  /givet (beri title ke pemain)\n/sendposition <nama> [off]  (gelar Mods)\n/supporter <nama> [off]  ·  /seed <item> [n]  ·  /gems <n>  ·  /exp <n>\n/find <item>  ·  /remove <item> [n]  ·  /itemcheck\n/clear (gems di lantai)  ·  /cleardrop  ·  /clearworld\n/1hit  ·  /grow  ·  /fly  ·  /naruto  ·  /unlock  ·  /infolock\n/warp <world>  ·  /renameworld <nama>  ·  /removeworld <world>\n/nick <nama|off>  ·  /ghost  ·  /ghostp  ·  /mode  ·  /give aksesoris  ·  /information <teks|off>\n/ban <nama> [menit] [alasan]  ·  /unban <nama>\n/mute <nama> [menit]  ·  /warn <nama> <pesan>\n/modchat <pesan>  ·  /history  ·  /profile <nama>  ·  /ridcheck\n/renameid <lama> <baru>\n/restart [detik]  (muat ulang untuk update)\n/timer <nama> <angka> <day|jam|menit|detik>\n/timer <nama> off  ·  /timer  (daftar)\nButuh server: /warpto, /ipcheck";
 const db=(k,def)=>read(KEY+"_"+k)??def;
 // tanda @ hanya untuk dev; saat menyamar ikut hilang
 const shownName=()=>nick?nick.slice(1):isDev()?me:me.slice(1);
@@ -2740,6 +2746,9 @@ function findItem(name){
 }
 const worldList=()=>[...new Set([wname,...db("list",[]),...Object.keys(db("visits",{}))])];
 function command(text){
+  const pub=text.trim().replace(/^\//,""),word=pub.split(/\s+/)[0].toLowerCase();
+  if(word==="sb")return superBroadcast(pub.slice(2));
+  if(EMOTES[word]){emote(word);return "Emote: "+EMOTES[word]}
   if(!isDev())return "Khusus developer.";
   const args=text.trim().replace(/^\//,"").split(/\s+/),cmd=(args.shift()||"").toLowerCase(),rest=args.join(" ");
   const qty=()=>args.length>1&&/^\d+$/.test(args[args.length-1])?Math.min(9999,+args.pop()):1;
@@ -2801,6 +2810,11 @@ function command(text){
     case "ipcheck":return "Alamat IP tidak bisa dibaca dari dalam game. Perlu server.";
     case "restart":return restartCmd(args[0]);
     case "timer":return timerCmd(args);
+    case "keepevent":return keepCmd("event",args);
+    case "keepshop":return keepCmd("shop",args);
+    case "outevent":return outCmd("event",args);
+    case "outshop":return outCmd("shop",args);
+    case "editweather":return weatherCmd(rest);
     default:return HELP;
   }
 }
@@ -2822,8 +2836,8 @@ function drawBubble(){
   lines.forEach((t,i)=>{const ty=y+18+i*16;g.fillStyle="#0007";g.fillText(t,S.x+1,ty+1);g.fillStyle="#fff";g.fillText(t,S.x,ty)});
 }
 function chatPanel(){
-  panel(`<h2>Chat</h2><input id="msgin" maxlength="60" style="text-transform:none" placeholder="Tulis pesan"><button id="send">Kirim</button><button id="m1">Tutup</button>`);
-  const send=()=>{const t=$("msgin").value.trim();if(!t)return;if(EMOTES[t.slice(1).toLowerCase()]&&t[0]==="/"){const k=t.slice(1).toLowerCase();close();emote(k);return say("Emote: "+EMOTES[k])}if(t[0]==="/"){const r=command(t);close();return say(r.split("\n")[0])}const m=until("mute",me);if(m){close();return say(`Kamu dimute: ${m.why}.`)}says={t,end:Date.now()+Math.min(8000,3000+t.length*80)};talkEnd=Date.now()+Math.min(5000,Math.max(900,t.length*90));say(`${nick||me}: ${t}`);close()};
+  panel(`<h2>Chat</h2><input id="msgin" maxlength="104" style="text-transform:none" placeholder="Tulis pesan"><button id="send">Kirim</button><button id="m1">Tutup</button>`);
+  const send=()=>{const t=$("msgin").value.trim();if(!t)return;if(EMOTES[t.slice(1).toLowerCase()]&&t[0]==="/"){const k=t.slice(1).toLowerCase();close();emote(k);return say("Emote: "+EMOTES[k])}if(t[0]==="/"){const r=command(t);close();if(r)say(r.split("\n")[0]);return}const m=until("mute",me);if(m){close();return say(`Kamu dimute: ${m.why}.`)}says={t,end:Date.now()+Math.min(8000,3000+t.length*80)};talkEnd=Date.now()+Math.min(5000,Math.max(900,t.length*90));say(`${nick||me}: ${t}`);close()};
   $("send").onclick=send;$("msgin").onkeydown=e=>{if(e.key==="Enter")send()};$("m1").onclick=close;
 }
 function emotePanel(){
@@ -2883,7 +2897,7 @@ function devPanel(){
   if(!isDev())return;
   panel(`<h2>Developer</h2><input id="cmd" placeholder="/help" aria-label="Command" autocapitalize="off" style="text-transform:none"><button id="run1">Jalankan</button><small id="out" style="white-space:pre-line;text-align:left"></small><button id="m1">Tutup</button>`);
   $("out").textContent=HELP;
-  const go=()=>{const r=command($("cmd").value);$("out").textContent=r;say(r.split("\n")[0]);$("cmd").value=""};
+  const go=()=>{const r=command($("cmd").value);$("out").textContent=r;if(r)say(r.split("\n")[0]);$("cmd").value=""};
   $("run1").onclick=go;$("cmd").onkeydown=e=>{if(e.key==="Enter")go()};
   $("m1").onclick=close;
 }
@@ -2895,7 +2909,7 @@ function shop(){
   const houseC=g2("b"+HOUSE,1000,"House Entrance"),vipC=g2("b"+VIP,8000,"VIP Entrance"),fieldC=g2("b"+FIELD,10000,"Forcefield"),lockC=g2("L",5000,"World Lock"),gudang=g2("M",PRICE,"Gudang Kristal"),scanC=g2("X",250000,"BlockScan");
   const TABS={top:["⭐ Unggulan",[gudang,scanC,vipC,lockC]],lock:["🔒 Kunci",[...Object.keys(AREA).map(k=>g2(k,AREA[k].price,AREA[k].name)),lockC,g2("K",5000,"Door Mover")]],seed:["🌱 Benih",[[1,5],[2,8],...SHOPIDS.map(k=>[k,I[k][4]*5])].map(([id,c])=>g2("s"+id,c,I[id][0]))],cool:["✨ Item Hebat",[g2("C",25000,"Traktor"),g2("E",8000,"Vending Machine"),gudang,scanC,vipC,houseC,fieldC,g2("K",5000,"Door Mover"),g2("MG",25000,"Megaphone"),g2("PX",700,"Pickaxe"),g2("GATE",8000,"Dragon Gate")]],style:["👕 Gaya",["H2","YR"].map(k=>g2(k,EXTRA[k].price,EXTRA[k].name))],wx:["⛅ Mesin Cuaca",["P","Q","Z","O","V","H","J","SN"].map(k=>g2(k,WXPRICE,EXTRA[k].name))],token:["Token",[{...g2("FE",EXTRA.FE.price,"Focused Eye"),tok:true}]]};
   const keep=$("ov").hidden?0:$("box").scrollTop;
-  const list=TABS[shopTab][1];
+  const list=TABS[shopTab][1].filter(c=>!timers["hold:"+c.key]);
   panel(`<div class="shophead"><h2>SHOP</h2><b>💎 ${gems.toLocaleString("id-ID")} · ${tokenIcon()} ${tokens}</b><button id="m1" aria-label="Tutup toko">✖</button></div><div class="shoptabs">${Object.entries(TABS).map(([k,[n]])=>`<button data-tab="${k}" class="${k===shopTab?"on":""}">${k==="token"?tokenIcon()+" ":""}${n}</button>`).join("")}</div>${shopTab==="top"?`<button id="gacha" class="gbanner"><span class="orb">?</span><span><b>MYSTERY GACHA</b><small>Putar dan menangkan hadiah</small></span></button>`:""}<div class="cards">${list.map((c,n)=>`<button class="card" data-n="${n}"><span>${c.name}</span>${icon(c.key)}<b>${c.tok?tokenIcon():"💎"} ${c.price.toLocaleString("id-ID")}</b>${timerTag(c.key)}</button>`).join("")}</div>`);
   $("ov").className="full shop";$("box").scrollTop=keep;
   $("m1").onclick=close;
@@ -2998,6 +3012,18 @@ function sendMega(msg){
  showMega(v);
  if(!megaDoc)return;
  megaDoc.set(v).catch(()=>{add("MG",1);save();say("Gagal mengirim Megaphone ke server, Megaphone dikembalikan.")});
+}
+const SB_PRICE=25000;
+function superBroadcast(msg){
+ msg=msg.trim().slice(0,100);
+ if(!msg)return "Contoh: /sb jual World Lock di world TOKO";
+ const m=until("mute",me),b=until("ban",me);if(!isDev()&&(m||b))return `Kamu ${b?"diban":"dimute"}: ${(b||m).why}.`;
+ if(gems<SB_PRICE)return `Gems belum cukup. /sb butuh ${SB_PRICE.toLocaleString("id-ID")} gems.`;
+ gems-=SB_PRICE;write(KEY+"_gems",gems);
+ const v={from:String(shownName()).replace(/^@/,""),msg,t:Date.now(),k:nameStyle(),ti:["creator","legend","dr"].filter(t=>titles[t]).join(","),at:!nick&&(isDev()||!!titles.mods),w:wname};megaLast=v.t;
+ showMega(v);
+ if(megaDoc)megaDoc.set(v).catch(()=>{gems+=SB_PRICE;write(KEY+"_gems",gems);say("Gagal mengirim /sb, gems dikembalikan.")});
+ return "";
 }
 function megaPanel(){
  if(!S.inv.MG)return say("Megaphone habis.");
@@ -3269,6 +3295,45 @@ function timerCmd(args){
   const k=timerKey(name),label=k.startsWith("event:")?name:nameOf(k);
   timers[k]={name:label,end:Date.now()+sec*1000};shareTimers();
   return `Timer ${k.startsWith("event:")?"event":"toko"} ${label}: ${fmtLeft(sec*1000)}`;
+}
+function takeDur(a){
+  let sec=0;
+  while(a.length){
+    let m=/^(\d+)([a-z]+)$/i.exec(a[a.length-1]),used=1;
+    if(!m&&a.length>1&&/^\d+$/.test(a[a.length-2])){m=[0,a[a.length-2],a[a.length-1]];used=2}
+    if(!m||!Object.hasOwn(TUNIT,m[2].toLowerCase()))break;
+    sec+=+m[1]*TUNIT[m[2].toLowerCase()];a.splice(-used);
+  }
+  return sec;
+}
+// item/event yang disimpan: disembunyikan sampai dirilis dengan /outshop atau /outevent
+function keepCmd(type,args){
+  const a=[...args],sec=takeDur(a),name=a.join(" ").slice(0,30).replace(/[<>&"]/g,"");
+  const use=type==="shop"?"Contoh: /keepshop blockscan 3 day":"Contoh: /keepevent tahun baru 3 day";
+  if(!name||!sec||sec>365*86400)return use+" (maksimal 365 hari)";
+  let k=type==="shop"?timerKey(name):"event:"+name.toLowerCase();
+  if(type==="shop"&&k.startsWith("event:"))return "Item toko tidak ditemukan. "+use;
+  const label=type==="shop"?nameOf(k):name;
+  delete timers[k];timers["hold:"+k]={name:label,end:Date.now()+sec*1000};shareTimers();
+  return `${label} disimpan. Bisa dirilis dalam ${fmtLeft(sec*1000)}.`;
+}
+function outCmd(type,args){
+  const a=[...args],sec=takeDur(a),name=a.join(" ");
+  if(!name)return type==="shop"?"Contoh: /outshop blockscan":"Contoh: /outevent tahun baru 2 day";
+  const k=type==="shop"?timerKey(name):"event:"+name.toLowerCase(),h=timers["hold:"+k];
+  if(!h)return `${name} tidak ada di simpanan.`;
+  if(Date.now()<h.end)return `Belum waktunya. ${h.name} bisa dirilis dalam ${fmtLeft(h.end-Date.now())}.`;
+  delete timers["hold:"+k];
+  if(type==="event")timers[k]={name:h.name,end:Date.now()+(sec||86400)*1000};
+  shareTimers();if(!$("ov").hidden&&$("ov").classList.contains("shop"))shop();
+  return `${h.name} sudah dirilis!`;
+}
+function weatherCmd(arg){
+  const list=["P","Q","Z","O","V","H","J","SN"].map(k=>[k,EXTRA[k].name.replace("Mesin Cuaca ","")]),q=arg.trim().toLowerCase();
+  if(q==="off"){S.weather=null;save();return "Cuaca dimatikan."}
+  const hit=q&&(list.find(([,n])=>n.toLowerCase()===q)||list.find(([,n])=>n.toLowerCase().includes(q)));
+  if(!hit)return "Contoh: /editweather salju\nPilihan: "+list.map(x=>x[1]).join(", ")+", off";
+  S.weather=hit[0];save();return `Cuaca ${wname}: ${hit[1]}.`;
 }
 const evBox=document.createElement("div");
 evBox.id="events";evBox.style.cssText="position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:1;white-space:nowrap";
