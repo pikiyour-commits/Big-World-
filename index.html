@@ -2694,7 +2694,7 @@ function drawName(){
   // pulse 100%-110% tiap 1,8 detik, ikut semua ikon di samping nama
   const lv125=waterOn()&&!titles.creator&&!titles.legend&&!((modMode&&isDev()||titles.mods)&&!nick);
   // satu warna untuk semua title saat digabung: RGB > emas > merah
-  const col=(modMode&&isDev()||titles.mods)&&!nick?()=>"#ee9cff":titles.creator?rgb:titles.legend?shine:waterOn()?water:titles.dr?()=>"#ff2a2a":()=>me==="@Jax"&&!nick?"#ff9a1f":ownsWorld()?OWNER_GREEN:"#fff";
+  const col=titles.creator?rgb:titles.legend?shine:(modMode&&isDev()||titles.mods)&&!nick?()=>"#ee9cff":waterOn()?water:titles.dr?()=>"#ff2a2a":()=>me==="@Jax"&&!nick?"#ff9a1f":ownsWorld()?OWNER_GREEN:"#fff";
   const chars=[],push=(text,wavy)=>{for(const ch of text)chars.push([ch,wavy])};
   const bounce=titles.creator;
   if(titles.dr)chars.push(["Dr.",false]); // "Dr." satu potongan, menempel langsung ke nama
@@ -2987,7 +2987,7 @@ setInterval(()=>{
   if(now-wsBeat>25000){wsBeat=now;wsSend("heartbeat",{},"phoenix")}
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
-  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if(j!==wsLast||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },90);
 // ---- isi world dipakai bersama ----
@@ -3075,8 +3075,7 @@ function drawPeers(now){
           peerDraw=true;drawName();
         }finally{[me,nick,titles,modMode]=keepN;peerFlag=null;peerDraw=false}
       }
-      g.font="700 13px Fredoka,sans-serif";g.textAlign="center";g.lineJoin="round";g.fillStyle="#fff";
-      if(p.t){const t=String(p.t).slice(0,60),w=g.measureText(t).width+14;g.fillStyle="#000c";g.beginPath();g.roundRect(S.x-w/2,S.y-68,w,20,6);g.fill();g.fillStyle="#fff";g.fillText(t,S.x,S.y-54)}
+      if(p.t){const mine=says;says={t:String(p.t).slice(0,104),end:Date.now()+1000};try{drawBubble()}finally{says=mine}}
     }finally{[S.x,S.y,face,vx,style,red,eyeOn,orbOn,wings]=keep;[vy,floor,slip,punchT,sit,waveT,run,emo,sel,glove,pick,hairOn,neckOn,riding,opt.skin,holdT,talkEnd]=me2;g.restore()}
   }
 }
