@@ -3048,7 +3048,7 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online)`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v8`;if(h.textContent!==t)h.textContent=t;
 },700);
 function drawPeers(now){
   for(const p of peers.values()){
@@ -3076,6 +3076,9 @@ function drawPeers(now){
       for(const [x,y] of zl)if(!fx.seen.has(x+","+y))fx.zaps.push({x:+x,y:+y,t:.32});
       fx.seen=new Set(zl.map(z=>z[0]+","+z[1]));
       zaps=fx.zaps;shot=fx.shot;holdT=fx.hold;keys.punch=!!p.hv;aim=null;
+      if(!fx.rb)fx.rb={puff:[],pvy:0};
+      const mineRb=[rbPuff,pvy,used2];rbPuff=fx.rb.puff;pvy=fx.rb.pvy;used2=false;
+      try{if(red&&!wings)rbWing(now,dt)}finally{fx.rb.puff=rbPuff;fx.rb.pvy=pvy;[rbPuff,pvy,used2]=mineRb}
       if(wings){g.save();drawWings(now,dt);g.restore()}
       const red0=redT;redT=0;peerDraw=true;
       try{voltAura(now,0);g.save();slipRider(now);g.restore();voltAura(now,1);drawGlove(dt);tractorSmoke(dt);drawEmoteFx(now)}
