@@ -1817,7 +1817,7 @@ function dirtURL(){
 }
 const icon=k=>`<img alt="" src="${k==="b1"?dirtURL():ACC.includes(k)?accSrc(k):EXTRA[k]?EXTRA[k].url:LOCKS[k]?LOCKS[k].url:(k[0]==="s"?SEEDS:URLS)[+k.slice(1)]}">`;
 let gems=+read(KEY+"_gems")||0;
-let me=read(KEY+"_me")||"@Jax";
+let me=read(KEY+"_me")||"@Guest";
 let passW=false;
 const locked=()=>!passW&&S.lock&&S.lock.owner!==me&&!S.lock.pub&&!(S.lock.access||[]).includes(me);
 const LOCKURL="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g shape-rendering="crispEdges"><path d="M7 1h18v1h2v2h1v11h-7V8H11v7H4V4h1V2h2z" fill="#6b3a00"/><path d="M8 2h16v1h2v2h1v10h-5V7H10v8H5V5h1V3h2z" fill="#ffc814"/><path d="M8 3h16v2H8zM6 5h2v10H6z" fill="#fff59a"/><path d="M25 5h2v10h-2zM10 7h12v1H10z" fill="#d98f00"/><path d="M2 13h28v1h1v1h1v15h-1v1h-1v1H2v-1H1v-1H0V15h1v-1h1z" fill="#6b3a00"/><path d="M3 14h26v1h1v1h1v13h-1v1h-1v1H3v-1H2v-1H1V16h1v-1h1z" fill="#ffd91c"/><path d="M3 15h26v2H4v11H2V16h1z" fill="#fff6a0"/><path d="M29 17h2v12h-2v1h-1v1H4v-2h23v-1h1v-1h1z" fill="#e89a00"/><path d="M6 19h20v8H6z" fill="#ffe63d"/><path d="M4 17h5v2H6v3H4zM25 26h2v2h-3v-1h1z" fill="#fff"/><path d="M13 17h6v1h2v5h-1v1h-1v5h-6v-5h-1v-1h-1v-5h2z" fill="#ffb000"/><path d="M13 18h6v1h1v3h-1v1h-1v5h-4v-5h-1v-1h-1v-3h1z" fill="#6b3a00"/><path d="M14 19h3v1h-2v2h-1z" fill="#c27800"/></g></svg>');
@@ -2666,7 +2666,7 @@ try{
   const saved=JSON.parse(localStorage.getItem("blockfarm1_title3"));
   if(saved)titles=saved;else{const old=localStorage.getItem("blockfarm1_title2");if(old!==null)titles={creator:old==="creator",legend:old==="legend",dr:old==="dr"}}
 }catch(e){}
-const waterOn=()=>!!titles.water&&(xpOf().lv>=125||isDev());
+const waterOn=()=>!!titles.water&&(peerDraw||xpOf().lv>=125||isDev());
 const TITLES=[["creator","Content Creator"],["legend","of Legend"],["dr","Dr."]];
 const orbImg=new Image();orbImg.src="data:image/webp;base64,UklGRv4EAABXRUJQVlA4TPEEAAAvH0AHEAG0bdsGErrp/4tT/xDR/wngBahVQ7UAWt/D4sDASNtIzcFDj96/1zMhkE3xF0mM20hSHPTuMTO+pv8TAEIKGwcB0AJgpgM/cGBDeADQ0sIAgJ2HKQw/CDIAGoAgWFlZAYKCtm0khz/s3csgIiYAZVah5Q8qpCDHtm3Vita59+HuLh1wIocOuEPOIHL31B1y6AixVFVUqWvk7veesvd/F+DWtq1aWfvcryFumVsB5GRE7g6pZKQW04NrAdoBg8zJqAAiwj/uuPdAiCRJkJLdy5tFIz5wgQOmBQRF/o82AbJj2zZtq435bNuK4sXvFPxlm2eNpyAkRJLkSJJnnz4Wxx/SMZAI/juo1rbtbFvmun8OZHqgCCyKblB4PJRAARlJGZQBMrr3vzsSBISufX0dV8TnmJkjFufM07YqvMZlvhpn59fzb4DogxCkBx1gy0EXngydF/8XUO+Y89vz4E3RWJ71mawQAM5oX9B2ym7vc/gUXKiLzl9fcijnYOIdmeUBVmf2+BAOcIBom6K9Pqtt7RvWDeJz6ZsLfzyhEJGxWru7SdXVOhuNzSoIDMvhC5IeP8+XX5/+WB4j5Tgr5SPLYVRIFuQwJQprDFGJFoXiKy6YAaN6WEoMY8TVEV/H/5ZeshXtrQWIKka1Iz4QW4lHBQYAlWp68jNoH6uXXn1+/0cUAp6yjKEAIKqFNsMdQIwAblb8IXzgJ7kUSZX4J6GRyZ0tYdoJuzXgYO8bDQwo+MfqjM+P++3Yfu+/fDyrr71sGAAYX8nxRB61CvspMDFTZi21G9oFoY0Cj/qz/rr+sebux4QzdmsA+O6gqP2fLc4Xu+9eI7z1dzniPSqxLNb9uPzAuFkAiHt1T8sdwCUAqycxjvoIxEpAVlM4BcSzeqLFrcsBGGO8WyaELYTJAMsfd2IZPAxRRYGGQod6vxZKt2h8R4wBBLCCor4t4qmNh/yzRlYLcZV44Ufn7JF5wpZ7T5wzLGXnYMbKalt8n/1fD0ZcZVZfL/8EZQAxXEaMuDKaIlAhaN/YUWcXUB2pwjW0ri3nWw7jouExXgLhAA2A8ZmxXsK0ACyBc81oCUdcApYbyzRgehItvtkASnjQPLGUJyBGmZUSga5ALDsHewumWMlqF82H81/tC1AKYhhA/NKQC5/M87bhNCsZ+sUWrggLFgGBYgVRnK8GhRAhGlUglEEAoxIVoFzdEdRCVMBALAQABnwYp9gd08TTtkRbR4QSRlhAOnE27rUqsyoGSBbdc0ua4blkUsuzubuU8WANQ22826o1z953SqFkwMYsIGIlUKDAgjACv4oAADnEuVc+OV07C8MGRBjY6KGhhhDnsljtHqHc+CIW3okHADg9XJSZ2uvb7SG9HXsd4nICoTBECOrSYLnlBRue/M2I/aMlCgAAqBHDmURVeHwzG10Z4rKoBKCqi8U3frbanHkKUAYAAGDuu8emo4nYjPiIyjOGeK+pHVLAfzVwlHP3L5wfG8LFAELn17OhSoi8yghhQBjOUAtRjcaWarXNdZ/yGudsjywgPAjzPtbLcCragVLiPVWewToJohqNEJ78Qvz3BYAIN48FzG/mqx/iA78idX1UNSQRQ+l191PzY8PZHk3KRIKoD8NZn89Y3KnSsyFg6GSKgFA/mN2tCyADRPs1TGBlIAeGkmMa1bwH8DOd3W0BoQA=";
 const gImgs={};const guildImg=k=>gImgs[k]||(gImgs[k]=Object.assign(new Image(),{src:thumb(k)}));
@@ -2675,7 +2675,7 @@ const nameLift=()=>style&&WEAR[style]&&/^H/.test(style)?({H1:6,H2:6,H3:5,H4:9,H5
 // Country Flag: hiasan identitas saja, tidak membaca lokasi pemain
 const COUNTRIES="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HN HR HT HU ID IE IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
 const flagEmoji=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
-const myFlag=()=>(read(KEY+"_flag")||{})[me]||{c:"",hide:false};
+const myFlag=()=>peerFlag||(read(KEY+"_flag")||{})[me]||{c:"",hide:false};
 const setFlag=v=>{const all=read(KEY+"_flag")||{};all[me]={...myFlag(),...v};write(KEY+"_flag",all)};
 function countryOptions(sel){
   let dn=null;try{dn=new Intl.DisplayNames(["id"],{type:"region"})}catch(e){}
@@ -2827,7 +2827,8 @@ setInterval(()=>{$("dev").hidden=!isDev()},500);
 const HELP="/redeemcode <code>  ·  /createcode  ·  /boostgacha <2x-8x> [menit]\n/keepevent <nama> <waktu>  ·  /outevent <nama> [durasi]\n/keepshop <item> <waktu>  ·  /outshop <item>\n/editweather <cuaca|off>\n/sb <pesan> (25.000 gems)  ·  /sad\n/sendtoserver <info>\n/give <item> [n]  ·  /givet (beri title ke pemain)\n/sendposition <nama> [off]  (gelar Mods)\n/supporter <nama> [off]  ·  /seed <item> [n]  ·  /gems <n>  ·  /exp <n>\n/find <item>  ·  /remove <item> [n]  ·  /itemcheck\n/clear (gems di lantai)  ·  /cleardrop  ·  /clearworld\n/1hit  ·  /grow  ·  /fly  ·  /naruto  ·  /unlock  ·  /infolock\n/warp <world>  ·  /renameworld <nama>  ·  /removeworld <world>\n/nick <nama|off>  ·  /ghost  ·  /ghostp  ·  /mode  ·  /give aksesoris  ·  /information <teks|off>\n/ban <nama> [menit] [alasan]  ·  /unban <nama>\n/mute <nama> [menit]  ·  /warn <nama> <pesan>\n/modchat <pesan>  ·  /history  ·  /profile <nama>  ·  /ridcheck\n/renameid <lama> <baru>\n/restart [detik]  (muat ulang untuk update)\n/timer <nama> <angka> <day|jam|menit|detik>\n/timer <nama> off  ·  /timer  (daftar)\nButuh server: /warpto, /ipcheck";
 const db=(k,def)=>read(KEY+"_"+k)??def;
 // tanda @ hanya untuk dev; saat menyamar ikut hilang
-const shownName=()=>nick?nick.slice(1):isDev()?me:me.slice(1);
+let peerFlag=null;
+const shownName=()=>nick?nick.slice(1):isDev()||titles.mods?me:me.slice(1);
 const tag=n=>"@"+String(n||"").replace(/[^A-Za-z0-9_]/g,"").slice(0,12);
 const until=(list,n)=>{const e=db(list,{})[n.toLowerCase()];return e&&e.until>Date.now()?e:null};
 const punish=(list,n,v)=>{const o=db(list,{});if(v)o[n.toLowerCase()]=v;else delete o[n.toLowerCase()];write(KEY+"_"+list,o)};
@@ -2986,7 +2987,7 @@ setInterval(()=>{
   if(now-wsBeat>25000){wsBeat=now;wsSend("heartbeat",{},"phoenix")}
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
-  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if(j!==wsLast||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },90);
 // ---- isi world dipakai bersama ----
@@ -3065,10 +3066,16 @@ function drawPeers(now){
       glove=!!m[9];pick=!!m[10];hairOn=!!m[11];neckOn=!!m[12];riding=!!m[13];if(/^#[0-9a-f]{6}$/i.test(m[14]))opt.skin=m[14];holdT=0;talkEnd=0;
       if(wings){g.save();drawWings(1000,0);g.restore()}
       const red0=redT;redT=0;peerDraw=true;try{slipRider(now);drawEmoteFx(now)}finally{peerDraw=false;redT=red0}
-      g.font="700 13px Fredoka,sans-serif";g.textAlign="center";g.lineJoin="round";g.lineWidth=3;g.strokeStyle="#000";g.fillStyle="#fff";
-      const ti=Array.isArray(p.ti)?p.ti:[],has=k=>ti.includes(k),name=(has("dr")?"Dr.":"")+String(p.n).slice(0,24)+(has("legend")?" of Legend":"");
-      g.fillStyle=has("mods")?"#ee9cff":has("creator")?`hsl(${now/8%360},90%,65%)`:has("legend")?["#ffd71e","#fff","#d6a8ff"][Math.floor(now/1000)%3]:has("water")?"#7df4ff":has("dr")?"#ff2a2a":String(p.n)==="@Jax"?"#ff9a1f":"#fff";
-      g.strokeText(name,S.x,S.y-33);g.fillText(name,S.x,S.y-33);g.fillStyle="#fff";
+      {
+        const keepN=[me,nick,titles,modMode],ti=Array.isArray(p.ti)?p.ti:[],f=p.fl;
+        try{
+          me="@"+String(p.n).replace(/^@/,"").slice(0,12);nick="";modMode=false;sel="";
+          titles={};for(const k of["creator","legend","dr","water","mods"])titles[k]=ti.includes(k);
+          peerFlag={c:f&&/^[A-Z]{2}$/.test(f.c)?f.c:"",hide:!!(f&&f.hide)};
+          peerDraw=true;drawName();
+        }finally{[me,nick,titles,modMode]=keepN;peerFlag=null;peerDraw=false}
+      }
+      g.font="700 13px Fredoka,sans-serif";g.textAlign="center";g.lineJoin="round";g.fillStyle="#fff";
       if(p.t){const t=String(p.t).slice(0,60),w=g.measureText(t).width+14;g.fillStyle="#000c";g.beginPath();g.roundRect(S.x-w/2,S.y-68,w,20,6);g.fill();g.fillStyle="#fff";g.fillText(t,S.x,S.y-54)}
     }finally{[S.x,S.y,face,vx,style,red,eyeOn,orbOn,wings]=keep;[vy,floor,slip,punchT,sit,waveT,run,emo,sel,glove,pick,hairOn,neckOn,riding,opt.skin,holdT,talkEnd]=me2;g.restore()}
   }
@@ -3208,7 +3215,7 @@ async function cloud(){
     // pulihkan bila perangkat ini kosong atau simpanan awan lebih baru
     if(Object.keys(remote).length&&(!BOOT.blockfarm1||newest>stamp)){
       for(const [k,v] of Object.entries(remote))localStorage.setItem(k,v);
-      stamp=newest;me=read(KEY+"_me")||"@Jax";gems=+read(KEY+"_gems")||0;favs=read(KEY+"_fav")||[];SHOWN=read("blockfarm1_shown")||{};
+      stamp=newest;me=read(KEY+"_me")||"@Guest";gems=+read(KEY+"_gems")||0;favs=read(KEY+"_fav")||[];SHOWN=read("blockfarm1_shown")||{};
       S=null;load(read(KEY+"_last")||"START");barSig="";showNews();const it=document.getElementById("intro");if(it&&!it.hidden&&!it.querySelector(".panel"))showTitle();say("Simpanan dipulihkan dari awan.");
     }
     const sent={...remote};let busy=false,last=JSON.stringify(snapshot());
