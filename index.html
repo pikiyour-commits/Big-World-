@@ -2025,8 +2025,9 @@ function touchLava(){
 }
 // badan diwarnai merah selama 1 detik
 const redBuf=document.createElement("canvas");redBuf.width=redBuf.height=600;
+let peerDraw=false;
 function hurtRider(now){
-  if(redT<=0)return rider(now,true);
+  if(redT<=0)return rider(now,!peerDraw);
   const main=g,q=redBuf.getContext("2d");
   q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,600,600);q.setTransform(4,0,0,4,(75-S.x)*4,(90-S.y)*4);
   g=q;try{rider(now,true)}finally{g=main}
@@ -2656,7 +2657,11 @@ function profile(){
 }
 setInterval(()=>{if(!document.hidden)write(KEY+"_played",(+read(KEY+"_played")||0)+10)},10000);
 // ---- title di nama (bisa dikombinasikan) ----
-let titles={creator:false,legend:true,dr:false};
+let titles={creator:false,legend:false,dr:false};
+const ownKey=()=>"blockfarm1_owned_"+String(me).toLowerCase();
+const owned=()=>{try{return JSON.parse(localStorage.getItem(ownKey()))||[]}catch(e){return[]}};
+const ownsTitle=k=>isDev()||(k==="water"?xpOf().lv>=125:owned().includes(k));
+setInterval(()=>{if(me)for(const k of["creator","legend","dr","water"])if(titles[k]&&!ownsTitle(k))titles[k]=false},500);
 try{
   const saved=JSON.parse(localStorage.getItem("blockfarm1_title3"));
   if(saved)titles=saved;else{const old=localStorage.getItem("blockfarm1_title2");if(old!==null)titles={creator:old==="creator",legend:old==="legend",dr:old==="dr"}}
@@ -2728,9 +2733,9 @@ function drawName(){
   g.textAlign="center";
 }
 function titlePanel(){
-  panel(`<h2>Title</h2><small>Bisa dipakai bersamaan. Level 125 hanya bisa digabung dengan Dr.</small>${[...TITLES,["water","Level 125"]].map(([k,n])=>{const on=titles[k];return `<button data-t="${k}" class="${on?"on":""}">${n}${on?" \u2714":""}</button>`}).join("")}<button id="m1">Tutup</button>`);
+  panel(`<h2>Title</h2><small>Bisa dipakai bersamaan. Level 125 hanya bisa digabung dengan Dr.</small>${[...TITLES,["water","Level 125"]].map(([k,n])=>{const on=titles[k];return `<button data-t="${k}" class="${on?"on":""}">${ownsTitle(k)?"":"🔒 "}${n}${on?" \u2714":""}</button>`}).join("")}<button id="m1">Tutup</button>`);
   $("m1").onclick=close;
-  $("box").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(k==="water"&&xpOf().lv<125&&!isDev())return say("Title ini terbuka di Level 125.");titles[k]=!titles[k];if(titles[k]){if(k==="water")titles.creator=titles.legend=false;if(k==="creator"||k==="legend")titles.water=false}try{localStorage.setItem("blockfarm1_title3",JSON.stringify(titles))}catch(e){}titlePanel()});
+  $("box").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(!ownsTitle(k))return say(k==="water"?"Title ini terbuka di Level 125.":"Kamu belum punya title ini.");titles[k]=!titles[k];if(titles[k]){if(k==="water")titles.creator=titles.legend=false;if(k==="creator"||k==="legend")titles.water=false}try{localStorage.setItem("blockfarm1_title3",JSON.stringify(titles))}catch(e){}titlePanel()});
 }
 $("title").onclick=titlePanel;
 // gambar Cloud Block dari pemilik
@@ -2962,12 +2967,12 @@ function netOpen(topic){
     if(m.event!=="broadcast")return;
     const{event,payload:d}=m.payload||{};if(!d||typeof d.id!=="string")return;
     if(event==="w"){if(wsS===S&&Array.isArray(d.ops))for(const op of d.ops)applyOp(op);return}
-    if(event==="bye"){const o=peers.get(d.id);if(o){peers.delete(d.id);say(`${String(o.n).slice(0,24)} keluar. Online: ${peers.size+1}`)}}
+    if(event==="bye"){const o=peers.get(d.id);if(o){peers.delete(d.id);say(`<${String(o.n).slice(0,24)} left, ${peers.size} others here>`)}}
     else if(event==="p"&&Number.isFinite(d.x)&&Number.isFinite(d.y)){
       const o=peers.get(d.id),n=String(d.n).slice(0,24);
       const buf=o?.buf||[];buf.push([performance.now(),d.x,d.y]);if(buf.length>20)buf.shift();
       peers.set(d.id,{...o,...d,buf,at:Date.now()});
-      if(!o){wsLast="";say(`${n} ada di world ini. Online: ${peers.size+1}`)}
+      if(!o){wsLast="";say(`<${n} entered, ${peers.size-1} others here>`)}
       if(d.t&&d.k!==o?.k)say(`${n}: ${String(d.t).slice(0,104)}`);
     }
   };
@@ -2981,7 +2986,7 @@ setInterval(()=>{
   if(now-wsBeat>25000){wsBeat=now;wsSend("heartbeat",{},"phoenix")}
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
-  const d={id:myId,n:String(nick||me),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if(j!==wsLast||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },90);
 // ---- isi world dipakai bersama ----
@@ -3022,7 +3027,28 @@ setInterval(()=>{
 let wsTopicName="";
 let netState="menyambung...";
 const badge=document.createElement("div");badge.style.cssText="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:5;background:#000b;color:#fff;font:700 12px system-ui;padding:3px 8px;border-radius:8px;pointer-events:none;white-space:nowrap";document.body.append(badge);
-setInterval(()=>{badge.hidden=!ws||!$("ov").hidden;badge.textContent=`v5 · ${wname} · ${netState==="ok"?"online: "+(peers.size+1):netState}`},500);
+setInterval(()=>{badge.hidden=!ws||!$("ov").hidden||netState==="ok";badge.textContent=netState},500);
+// jumlah pemain online di seluruh game (Supabase presence)
+const online=new Set();let pws=null,pref=0;
+function presOpen(){
+  if(pws||!me||!window.bwApi||document.hidden)return;
+  const w=pws=new WebSocket(SB_URL.replace("https","wss")+"/realtime/v1/websocket?apikey="+SB_KEY+"&vsn=1.0.0"),topic="realtime:bw_online",key=String(me).toLowerCase();
+  const send=(event,payload,t=topic)=>w.send(JSON.stringify({topic:t,event,payload,ref:String(++pref)}));
+  let beat=0;
+  w.onopen=()=>{send("phx_join",{config:{presence:{key,enabled:true},broadcast:{self:false}}});beat=setInterval(()=>send("heartbeat",{},"phoenix"),25000)};
+  w.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic!==topic)return;
+    if(m.event==="phx_reply"&&!online.has(key)){online.add(key);send("presence",{type:"presence",event:"track",payload:{}})}
+    if(m.event==="presence_state"){for(const k in m.payload)online.add(k)}
+    if(m.event==="presence_diff"){for(const k in m.payload.leaves)online.delete(k);for(const k in m.payload.joins)online.add(k)}};
+  w.onclose=()=>{clearInterval(beat);online.clear();if(pws===w)pws=null};
+}
+setInterval(()=>{
+  presOpen();
+  if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
+  let h=document.getElementById("wgo");
+  if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online)`;if(h.textContent!==t)h.textContent=t;
+},700);
 function drawPeers(now){
   for(const p of peers.values()){
     // tampilkan 180 ms di belakang, di antara dua posisi yang diterima
@@ -3038,9 +3064,11 @@ function drawPeers(now){
       const it=String(m[8]||"");sel=/^(W|PX|b\d+|s\d+)$/.test(it)&&(!/\d/.test(it)||TEX[+it.slice(1)])||EXTRA[it]||LOCKS[it]?it:"";
       glove=!!m[9];pick=!!m[10];hairOn=!!m[11];neckOn=!!m[12];riding=!!m[13];if(/^#[0-9a-f]{6}$/i.test(m[14]))opt.skin=m[14];holdT=0;talkEnd=0;
       if(wings){g.save();drawWings(1000,0);g.restore()}
-      rider(now,false);
+      const red0=redT;redT=0;peerDraw=true;try{slipRider(now);drawEmoteFx(now)}finally{peerDraw=false;redT=red0}
       g.font="700 13px Fredoka,sans-serif";g.textAlign="center";g.lineJoin="round";g.lineWidth=3;g.strokeStyle="#000";g.fillStyle="#fff";
-      const name=String(p.n).slice(0,24);g.strokeText(name,S.x,S.y-33);g.fillText(name,S.x,S.y-33);
+      const ti=Array.isArray(p.ti)?p.ti:[],has=k=>ti.includes(k),name=(has("dr")?"Dr.":"")+String(p.n).slice(0,24)+(has("legend")?" of Legend":"");
+      g.fillStyle=has("mods")?"#ee9cff":has("creator")?`hsl(${now/8%360},90%,65%)`:has("legend")?["#ffd71e","#fff","#d6a8ff"][Math.floor(now/1000)%3]:has("water")?"#7df4ff":has("dr")?"#ff2a2a":String(p.n)==="@Jax"?"#ff9a1f":"#fff";
+      g.strokeText(name,S.x,S.y-33);g.fillText(name,S.x,S.y-33);g.fillStyle="#fff";
       if(p.t){const t=String(p.t).slice(0,60),w=g.measureText(t).width+14;g.fillStyle="#000c";g.beginPath();g.roundRect(S.x-w/2,S.y-68,w,20,6);g.fill();g.fillStyle="#fff";g.fillText(t,S.x,S.y-54)}
     }finally{[S.x,S.y,face,vx,style,red,eyeOn,orbOn,wings]=keep;[vy,floor,slip,punchT,sit,waveT,run,emo,sel,glove,pick,hairOn,neckOn,riding,opt.skin,holdT,talkEnd]=me2;g.restore()}
   }
@@ -3400,7 +3428,7 @@ function sendPosition(text){
  return "Mengirim...";
 }
 const nameKey=n=>String(n).trim().replace(/^@/,"").toLowerCase().replace(/[^a-z0-9_-]/g,"~");
-function getTitle(from,t){titles[t]=true;if(t!=="dr")titles.water=false;write("blockfarm1_title3",titles);announce(from,"You get a "+TNAME[t]+" title")}
+function getTitle(from,t){try{localStorage.setItem(ownKey(),JSON.stringify([...new Set([...owned(),t])]))}catch(e){}titles[t]=true;if(t!=="dr")titles.water=false;write("blockfarm1_title3",titles);announce(from,"You get a "+TNAME[t]+" title")}
 function giveTitle(t,name){
  if(!TNAME[t]||!nameKey(name))return "Contoh: /givet legend NamaPemain (creator, legend, atau dr)";
  const from="@"+String(shownName()).replace(/^@/,"");
