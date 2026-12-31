@@ -2940,13 +2940,17 @@ const wsSend=(event,payload,topic=wsTopic)=>{if(ws&&ws.readyState===1)ws.send(JS
 const cast=(event,payload)=>wsSend("broadcast",{type:"broadcast",event,payload});
 function netClose(){if(ws){cast("bye",{id:myId});ws.onclose=null;ws.close()}ws=null;wsTopic="";wsLast="";peers.clear()}
 function netOpen(topic){
-  netClose();wsTopic=topic;
+  netClose();wsTopic=topic;netState="menyambung...";
   ws=new WebSocket(SB_URL.replace("https","wss")+"/realtime/v1/websocket?apikey="+SB_KEY+"&vsn=1.0.0");
   ws.onopen=()=>wsSend("phx_join",{config:{broadcast:{self:false},presence:{key:""}}});
   ws.onclose=()=>{ws=null;wsTopic="";peers.clear()};
   ws.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.event!=="broadcast"||m.topic!==wsTopic)return;
+    if(m.topic!==wsTopic)return;
+    if(m.event==="phx_reply"){if(m.payload?.status==="ok")netState="ok";else netState="DITOLAK: "+String(m.payload?.response?.reason||JSON.stringify(m.payload?.response)).slice(0,80);return}
+    if(m.event==="phx_error"||m.event==="phx_close"){netState="kanal tertutup";ws.close();return}
+    if(m.event==="system"&&m.payload?.status==="error"){netState="ERROR: "+String(m.payload.message).slice(0,80);return}
+    if(m.event!=="broadcast")return;
     const{event,payload:d}=m.payload||{};if(!d||typeof d.id!=="string")return;
     if(event==="w"){if(wsS===S&&Array.isArray(d.ops))for(const op of d.ops)applyOp(op);return}
     if(event==="bye"){const o=peers.get(d.id);if(o){peers.delete(d.id);say(`${String(o.n).slice(0,24)} keluar. Online: ${peers.size+1}`)}}
@@ -3006,6 +3010,9 @@ setInterval(()=>{
   if(wDirty&&Date.now()-wSaved>3000){wSaved=Date.now();wDirty=false;pushWorld(wname,S).catch(e=>{wDirty=true;wFail(e)})}
 },200);
 let wsTopicName="";
+let netState="menyambung...";
+const badge=document.createElement("div");badge.style.cssText="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:5;background:#000b;color:#fff;font:700 12px system-ui;padding:3px 8px;border-radius:8px;pointer-events:none;white-space:nowrap";document.body.append(badge);
+setInterval(()=>{badge.hidden=!ws||!$("ov").hidden;badge.textContent=`v3 · ${wname} · ${netState==="ok"?"online: "+(peers.size+1):netState}`},500);
 function drawPeers(now){
   for(const p of peers.values()){
     p.dx=p.dx===undefined||Math.abs(p.x-p.dx)>200?p.x:p.dx+(p.x-p.dx)*.25;
