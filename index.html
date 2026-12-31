@@ -2027,7 +2027,7 @@ function touchLava(){
 const redBuf=document.createElement("canvas");redBuf.width=redBuf.height=600;
 let peerDraw=false;
 function hurtRider(now){
-  if(redT<=0)return rider(now,!peerDraw);
+  if(redT<=0)return rider(now,true);
   const main=g,q=redBuf.getContext("2d");
   q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,600,600);q.setTransform(4,0,0,4,(75-S.x)*4,(90-S.y)*4);
   g=q;try{rider(now,true)}finally{g=main}
@@ -2987,7 +2987,7 @@ setInterval(()=>{
   if(now-wsBeat>25000){wsBeat=now;wsSend("heartbeat",{},"phoenix")}
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
-  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if(j!==wsLast||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },90);
 // ---- isi world dipakai bersama ----
@@ -3064,8 +3064,26 @@ function drawPeers(now){
       vy=+m[0]||0;floor=!!m[1];slip=!!m[2];punchT=+m[3]||0;sit=!!m[4];waveT=m[5]?1:0;run=!!m[6];emo=m[7]?{k:m[7],end:Infinity}:null;
       const it=String(m[8]||"");sel=/^(W|PX|b\d+|s\d+)$/.test(it)&&(!/\d/.test(it)||TEX[+it.slice(1)])||EXTRA[it]||LOCKS[it]?it:"";
       glove=!!m[9];pick=!!m[10];hairOn=!!m[11];neckOn=!!m[12];riding=!!m[13];if(/^#[0-9a-f]{6}$/i.test(m[14]))opt.skin=m[14];holdT=0;talkEnd=0;
-      if(wings){g.save();drawWings(1000,0);g.restore()}
-      const red0=redT;redT=0;peerDraw=true;try{slipRider(now);drawEmoteFx(now)}finally{peerDraw=false;redT=red0}
+      // efek item tiap pemain disimpan sendiri
+      const fx=p.fx||(p.fx={spread:0,flap:0,snowT:0,cubes:[],trail:[],fumes:[],fumeT:0,zaps:[],shot:null,hold:0,seen:new Set(),last:now});
+      const dt=Math.min(.05,Math.max(.001,(now-fx.last)/1000));fx.last=now;
+      const mineFx=[spread,flap,snowT,cubes,trail,fumes,fumeT,zaps,shot,keys.punch,aim];
+      spread=fx.spread;flap=fx.flap;snowT=fx.snowT;cubes=fx.cubes;trail=fx.trail;fumes=fx.fumes;fumeT=fx.fumeT;
+      const sh=p.sh,sk=sh?sh.x+","+sh.y:"";
+      if(sh&&sk!==fx.sk)fx.shot={x:+sh.x,y:+sh.y,dx:+sh.dx||0,dy:+sh.dy||0,t:.2,big:!!sh.big};
+      fx.sk=sk;
+      const zl=(Array.isArray(p.z)?p.z:[]).slice(0,6);
+      for(const [x,y] of zl)if(!fx.seen.has(x+","+y))fx.zaps.push({x:+x,y:+y,t:.32});
+      fx.seen=new Set(zl.map(z=>z[0]+","+z[1]));
+      zaps=fx.zaps;shot=fx.shot;holdT=fx.hold;keys.punch=!!p.hv;aim=null;
+      if(wings){g.save();drawWings(now,dt);g.restore()}
+      const red0=redT;redT=0;peerDraw=true;
+      try{voltAura(now,0);g.save();slipRider(now);g.restore();voltAura(now,1);drawGlove(dt);tractorSmoke(dt);drawEmoteFx(now)}
+      finally{
+        peerDraw=false;redT=red0;
+        Object.assign(fx,{spread,flap,snowT,cubes,trail,fumes,fumeT,zaps,shot,hold:holdT});
+        [spread,flap,snowT,cubes,trail,fumes,fumeT,zaps,shot,keys.punch,aim]=mineFx;
+      }
       {
         const keepN=[me,nick,titles,modMode],ti=Array.isArray(p.ti)?p.ti:[],f=p.fl;
         try{
@@ -3286,7 +3304,7 @@ const HAIR={
 let style="",red=false;
 try{style=localStorage.getItem("blockfarm1_style")||"";red=localStorage.getItem("blockfarm1_red")==="1"}catch(e){}
 const WEAR={};let orbOn=false;try{orbOn=localStorage.getItem("blockfarm1_orb")==="1"}catch(e){}
-const orbActive=()=>orbOn&&S.inv.VO>0;
+const orbActive=()=>orbOn&&(peerDraw||S.inv.VO>0);
 for(const [k,[name,price,parts]] of Object.entries(HAIR)){const c=pix(26,18,parts);WEAR[k]=c;EXTRA[k]={name,price,url:c.toDataURL(),info:"Ketuk 2 kali di tas untuk dipakai."}}
 WEAR.FE=feImg;EXTRA.FE={name:"Focused Eye",price:50,url:ART3.FEICON,info:"Ketuk 2 kali di tas untuk dipakai."};
 EXTRA.FE.img=new Image();EXTRA.FE.img.src=ART3.FEICON;
