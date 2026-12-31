@@ -2987,9 +2987,10 @@ setInterval(()=>{
   if(now-wsBeat>25000){wsBeat=now;wsSend("heartbeat",{},"phoenix")}
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
-  const d={id:myId,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
-  if(j!==wsLast||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
-},90);
+  const gap=Math.min(1200,Math.max(110,15*(peers.size+1)**2));
+  const d={id:myId,iv:gap,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  if((j!==wsLast&&now-wsSent>=gap)||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
+},45);
 // ---- isi world dipakai bersama ----
 const WHOLE=["areas","lock","door","doors","signs","weather","wm","scans","machines","objs","vends"],EACH=["w","cave","trees"];
 let wsS=null,snap={},wDirty=false,wSaved=0,wBusy=false,wRetry=0;
@@ -3048,12 +3049,12 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v8`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v10`;if(h.textContent!==t)h.textContent=t;
 },700);
 function drawPeers(now){
   for(const p of peers.values()){
     // tampilkan 180 ms di belakang, di antara dua posisi yang diterima
-    const t=performance.now()-180,q=p.buf;let i=q.length-1;while(i>0&&q[i-1][0]>t)i--;
+    const t=performance.now()-Math.max(180,(+p.iv||110)*1.6),q=p.buf;let i=q.length-1;while(i>0&&q[i-1][0]>t)i--;
     const B=q[i],A=q[i-1]||B,u=B[0]>A[0]?Math.max(0,Math.min(1,(t-A[0])/(B[0]-A[0]))):1,far=Math.abs(B[1]-A[1])>200||Math.abs(B[2]-A[2])>200;
     p.dx=far?B[1]:A[1]+(B[1]-A[1])*u;p.dy=far?B[2]:A[2]+(B[2]-A[2])*u;
     const keep=[S.x,S.y,face,vx,style,red,eyeOn,orbOn,wings],me2=[vy,floor,slip,punchT,sit,waveT,run,emo,sel,glove,pick,hairOn,neckOn,riding,opt.skin,holdT,talkEnd];
@@ -3450,7 +3451,8 @@ function sendPosition(text){
  if(!nameKey(name))return "Contoh: /sendposition NamaPemain  (cabut: /sendposition NamaPemain off)";
  const from="@"+String(shownName()).replace(/^@/,"");
  if(nameKey(name)===nameKey(shownName()))return "Pakai /mode untuk akunmu sendiri.";
- if(!giftDb){announce("System","Gelar Moderator belum terkirim: server belum tersambung","#ee9cff");return "Server belum tersambung: gelar Mods belum terkirim."}
+ if(!giftDb&&window.bwApi){sendGift(name,"mods",!off).then(()=>announce("System","Gelar Moderator "+(off?"dicabut dari ":"diberikan ke ")+name,"#ee9cff")).catch(giftFail);return "Mengirim gelar Moderator..."}
+  if(!giftDb){announce("System","Gelar Moderator belum terkirim: server belum tersambung","#ee9cff");return "Server belum tersambung: gelar Mods belum terkirim."}
  giftDb.doc("gifts/"+nameKey(name)).set({from,title:"mods",off,at:Date.now()}).then(()=>announce("System","Gelar Moderator "+(off?"dicabut dari ":"diberikan ke ")+name,"#ee9cff")).catch(()=>announce("System","Gagal mengirim gelar Moderator ke "+name,"#ee9cff"));
  return "Mengirim...";
 }
@@ -3460,10 +3462,30 @@ function giveTitle(t,name){
  if(!TNAME[t]||!nameKey(name))return "Contoh: /givet legend NamaPemain (creator, legend, atau dr)";
  const from="@"+String(shownName()).replace(/^@/,"");
  if(nameKey(name)===nameKey(shownName())){getTitle(from,t);return "Title dipakai."}
- if(!giftDb)return "Server belum tersambung: title belum terkirim.";
+ if(!giftDb&&window.bwApi){sendGift(name,t,true).then(()=>say("Title "+TNAME[t]+" dikirim ke "+name+".")).catch(giftFail);return "Mengirim title..."}
+  if(!giftDb)return "Server belum tersambung: title belum terkirim.";
  giftDb.doc("gifts/"+nameKey(name)).set({from,title:t,at:Date.now()}).then(()=>say("Title "+TNAME[t]+" dikirim ke "+name+".")).catch(()=>say("Gagal mengirim title."));
  return "Mengirim title...";
 }
+// ---- title lewat Supabase (tabel bw_gifts) ----
+const giftUser=n=>String(n).replace(/^@/,"").trim().toLowerCase();
+const sendGift=(name,title,active)=>window.bwApi("/rest/v1/bw_gifts?on_conflict=username,title",{method:"POST",body:{username:giftUser(name),title,active},prefer:"resolution=merge-duplicates,return=minimal"});
+const giftFail=e=>say("Gagal mengirim title: "+(e.status===404?"jalankan title.sql di Supabase.":e.message));
+setInterval(async()=>{
+  const who=me;if(!who||!window.bwApi||document.hidden)return;
+  try{
+    const rows=await window.bwApi("/rest/v1/bw_gifts?select=title,active&username=eq."+encodeURIComponent(giftUser(who)));
+    if(who!==me)return;
+    for(const r of rows){
+      const t=r.title;if(!["creator","legend","dr","water","mods"].includes(t))continue;
+      const has=owned().includes(t);
+      if(r.active&&!has){
+        if(t==="mods"){localStorage.setItem(ownKey(),JSON.stringify([...owned(),t]));titles.mods=true;write("blockfarm1_title3",titles);announce("Jax","You get a Moderator title")}
+        else getTitle("Jax",t);
+      }else if(!r.active&&has){localStorage.setItem(ownKey(),JSON.stringify(owned().filter(x=>x!==t)));titles[t]=false;write("blockfarm1_title3",titles)}
+    }
+  }catch(e){}
+},6000);
 function givetPanel(){
  let pick="";
  panel(`<h2>Beri title</h2>${Object.entries(TNAME).map(([k,n])=>`<button data-t="${k}">${n}</button>`).join("")}<input id="pn" maxlength="16" placeholder="NAMA PEMAIN" aria-label="Nama pemain"><button id="kirim">Kirim</button><small id="gout"></small><button id="m1">Tutup</button>`);
