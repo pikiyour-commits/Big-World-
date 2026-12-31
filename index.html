@@ -2948,8 +2948,13 @@ function netOpen(topic){
     let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.event!=="broadcast"||m.topic!==wsTopic)return;
     const{event,payload:d}=m.payload||{};if(!d||typeof d.id!=="string")return;
-    if(event==="bye")peers.delete(d.id);
-    else if(event==="p"&&Number.isFinite(d.x)&&Number.isFinite(d.y)){if(!peers.has(d.id))wsLast="";peers.set(d.id,{...d,at:Date.now()})}
+    if(event==="bye"){const o=peers.get(d.id);if(o){peers.delete(d.id);say(`${String(o.n).slice(0,24)} keluar. Online: ${peers.size+1}`)}}
+    else if(event==="p"&&Number.isFinite(d.x)&&Number.isFinite(d.y)){
+      const o=peers.get(d.id),n=String(d.n).slice(0,24);
+      peers.set(d.id,{...o,...d,at:Date.now()});
+      if(!o){wsLast="";say(`${n} ada di world ini. Online: ${peers.size+1}`)}
+      if(d.t&&d.k!==o?.k)say(`${n}: ${String(d.t).slice(0,104)}`);
+    }
   };
 }
 setInterval(()=>{
@@ -2961,7 +2966,7 @@ setInterval(()=>{
   if(now-wsBeat>25000){wsBeat=now;wsSend("heartbeat",{},"phoenix")}
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
-  const d={id:myId,n:String(nick||me),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,t:says&&now<says.end?says.t:""},j=JSON.stringify(d);
+  const d={id:myId,n:String(nick||me),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if(j!==wsLast||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },150);
 function drawPeers(now){
