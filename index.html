@@ -2624,6 +2624,15 @@ ${group("🕘 Riwayat",recent,"gray","Belum ada riwayat.")}
   $("name").onkeydown=e=>{if(e.key==="Enter")enter($("name").value)};
   $("home").onclick=()=>enter("START");
   $("back").onclick=()=>{close();showTitle()};
+  // daftar world yang tersimpan di server, sama untuk semua pemain
+  window.bwApi?.("/rest/v1/bw_worlds?select=name&order=name&limit=40").then(rows=>{
+    const nav=$("box").querySelector(".nav"),list=rows.map(r=>String(r.name)).filter(n=>/^[A-Z0-9]{1,12}$/.test(n));
+    if(!nav||!$("go")||!list.length||$("srvw"))return;
+    const d=document.createElement("div");d.id="srvw";
+    d.innerHTML=`<h3>🌐 World di server</h3><div class="chips">${list.map(n=>`<button class="purple">${n}</button>`).join("")}</div>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>enter(b.textContent));
+    nav.before(d);
+  }).catch(()=>{});
   $("box").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>enter(b.dataset.w));
 }
 // ---- kunci inggris & info pemain ----
@@ -3012,7 +3021,7 @@ setInterval(()=>{
 let wsTopicName="";
 let netState="menyambung...";
 const badge=document.createElement("div");badge.style.cssText="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:5;background:#000b;color:#fff;font:700 12px system-ui;padding:3px 8px;border-radius:8px;pointer-events:none;white-space:nowrap";document.body.append(badge);
-setInterval(()=>{badge.hidden=!ws||!$("ov").hidden;badge.textContent=`v3 · ${wname} · ${netState==="ok"?"online: "+(peers.size+1):netState}`},500);
+setInterval(()=>{badge.hidden=!ws||!$("ov").hidden;badge.textContent=`v4 · ${wname} · ${netState==="ok"?"online: "+(peers.size+1):netState}`},500);
 function drawPeers(now){
   for(const p of peers.values()){
     p.dx=p.dx===undefined||Math.abs(p.x-p.dx)>200?p.x:p.dx+(p.x-p.dx)*.25;
