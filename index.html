@@ -3003,9 +3003,11 @@ function applyOp([k,i,v]){
 }
 function pushWorld(name,world){
   const data={};for(const k of[...WHOLE,...EACH])data[k]=world[k];
-  return window.bwApi("/rest/v1/bw_worlds?on_conflict=name",{method:"POST",body:{name,data},prefer:"resolution=merge-duplicates,return=minimal"});
+  wSending=true;
+  return window.bwApi("/rest/v1/bw_worlds?on_conflict=name",{method:"POST",body:{name,data},prefer:"resolution=merge-duplicates,return=minimal"}).then(r=>{wFails=0;return r}).finally(()=>{wSending=false});
 }
-const wFail=e=>{wRetry=Date.now()+10000;say("World bersama gagal: "+(e.status===404?"jalankan SQL bw_worlds di Supabase.":e.message))};
+let wFails=0,wSending=false;
+const wFail=e=>{wRetry=Date.now()+10000;if(++wFails>=3||e.status===404)say("World bersama gagal: "+(e.status===404?"jalankan SQL bw_worlds di Supabase.":e.message))};
 async function pullWorld(){
   wBusy=true;const world=S,name=wname;
   try{
@@ -3024,7 +3026,7 @@ setInterval(()=>{
   for(const k of WHOLE)if(J(S[k])!==snap[k])ops.push([k,null,S[k]??null]);
   for(const k of EACH){const cur=S[k]||{};for(const i in cur)if(J(cur[i])!==snap[k][i])ops.push([k,i,cur[i]]);for(const i in snap[k])if(!(i in cur))ops.push([k,i])}
   if(ops.length){for(let i=0;i<ops.length;i+=300)cast("w",{id:myId,ops:ops.slice(i,i+300)});takeSnap();wDirty=true}
-  if(wDirty&&Date.now()-wSaved>3000){wSaved=Date.now();wDirty=false;pushWorld(wname,S).catch(e=>{wDirty=true;wFail(e)})}
+  if(wDirty&&!wSending&&Date.now()-wSaved>5000){wSaved=Date.now();wDirty=false;pushWorld(wname,S).catch(e=>{wDirty=true;wFail(e)})}
 },200);
 let wsTopicName="";
 let netState="menyambung...";
@@ -3049,7 +3051,7 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v10`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v13`;if(h.textContent!==t)h.textContent=t;
 },700);
 function drawPeers(now){
   for(const p of peers.values()){
@@ -3101,12 +3103,23 @@ function drawPeers(now){
     }finally{[S.x,S.y,face,vx,style,red,eyeOn,orbOn,wings]=keep;[vy,floor,slip,punchT,sit,waveT,run,emo,sel,glove,pick,hairOn,neckOn,riding,opt.skin,holdT,talkEnd]=me2;g.restore()}
   }
 }
+function cmdPanel(){
+  const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const part=(judul,isi)=>`<h3>${judul}</h3><p style="white-space:pre-wrap;text-align:left">${esc(isi)}</p>`;
+  const emot=Object.keys(EMOTES).map(k=>"/"+k).join("  ");
+  panel(part("🙂 Pemain biasa","/?  (daftar command)\n/sb <pesan>  (25.000 gems)\n/redeemcode <code>\n"+emot)
+    +part("🛡️ Moderator","Semua command pemain, ditambah:\n/ghost  ·  /ghostp  ·  /gems <n>")
+    +part("👑 Developer","Semua command di atas, ditambah:\n"+HELP.replace(/^\/redeemcode <code>\s*·\s*/,""))
+    +`<button id="cmdx">Tutup</button>`);
+  $("cmdx").onclick=close;
+}
 function command(text){
   const pub=text.trim().replace(/^\/\s*/,""),word=pub.split(/\s+/)[0].toLowerCase();
+  if(word==="?"){setTimeout(cmdPanel);return "Daftar command."}
   if(word==="sb")return superBroadcast(pub.slice(2));
   if(EMOTES[word]){emote(word);return "Emote: "+EMOTES[word]}
   const rd=pub.match(/^redeem(?:\s*code)?(?![a-z])\s*:?\s*(.*)$/i);if(rd)return redeemCode(rd[1].toUpperCase().replace(/[^A-Z0-9_-]/g,""));
-  if(!isDev())return "Khusus developer.";
+  if(!isDev()&&!(/^(ghostp?|gems)$/.test(word)&&titles.mods&&owned().includes("mods")))return "Khusus developer.";
   if(word==="createcode"){setTimeout(createCodePanel);return "Isi hadiah code."}
   if(word==="boostgacha")return boostGacha(pub.slice(10).replace(/[:()]/g," ").trim().split(/\s+/).filter(Boolean));
   const args=text.trim().replace(/^\//,"").split(/\s+/),cmd=(args.shift()||"").toLowerCase(),rest=args.join(" ");
