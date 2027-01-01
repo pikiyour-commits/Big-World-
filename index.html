@@ -1658,6 +1658,13 @@ function areaPanel(a){
   $("box").querySelectorAll("[data-perm]").forEach(b=>b.onclick=()=>{a[b.dataset.perm]=!a[b.dataset.perm];redo()});
   $("box").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{a.allow=a.allow.filter(n=>n!==b.dataset.del);redo()});
 }
+const inColl=(c,x,y)=>!!c&&(Array.isArray(c)?c.some(o=>o&&o.x===x&&o.y===y):!!c[x+","+y]);
+function drawWrenchTiles(){
+  const px=Math.floor(S.x/T),py=Math.floor(S.y/T);
+  for(let y=py-9;y<=py+9;y++)for(let x=px-16;x<=px+16;x++)
+    if(isDoor(get(x,y))||machineAt(x,y)||wmAt(x,y)||(S.lock&&S.lock.x===x&&S.lock.y===y)||["scans","vends","objs","signs"].some(k=>inColl(S[k],x,y))||(S.areas||[]).some(a=>a.x===x&&a.y===y))
+      g.drawImage(wrenchImg,x*T+T/2-7,y*T+T/2-7,14,14);
+}
 function drawAreas(){
   for(const a of S.areas||[]){
     // garis batas selalu tampil: kuning bila dibuka untuk umum, selain itu hijau (owner) atau merah
@@ -2209,7 +2216,7 @@ function frame(now){
   drawAreas();
   if(S.lock){
     const lx=S.lock.x*T,ly=S.lock.y*T;
-    g.shadowColor=LOCKS[S.lock.kind||"L"].glow;g.shadowBlur=10+Math.sin(now/300)*6;g.drawImage(LOCKS[S.lock.kind||"L"].img,lx,ly,T,T);g.shadowBlur=0;if(S.lock.owner!==me)keyMark(lx,ly,false);
+    g.shadowColor=LOCKS[S.lock.kind||"L"].glow;g.shadowBlur=10+Math.sin(now/300)*6;g.drawImage(LOCKS[S.lock.kind||"L"].img,lx,ly,T,T);g.shadowBlur=0;
     // kilatan yang menyapu badan gembok
     const sh=(now%2200)/600;
     if(sh<1){g.save();g.beginPath();g.rect(lx+2,ly+15,28,15);g.clip();g.fillStyle="#fff9";const bx=lx-14+sh*54;g.beginPath();g.moveTo(bx+8,ly+15);g.lineTo(bx+14,ly+15);g.lineTo(bx+6,ly+30);g.lineTo(bx,ly+30);g.fill();g.restore()}
@@ -2255,6 +2262,7 @@ function frame(now){
   if(ring){g.strokeStyle=`rgba(255,255,255,${sq})`;g.lineWidth=3;g.beginPath();g.ellipse(S.x,S.y+15,14+(1-sq)*34,3+(1-sq)*6,0,0,7);g.stroke()}
   g.save();g.translate(S.x,S.y+15);g.translate(-S.x,-S.y-15);
   drawVends();
+  if(sel==="W")drawWrenchTiles();
   drawPeers(now);
   if(death<=0){drawClones(now);g.save();if(ghost)g.globalAlpha=.2;voltAura(now,0);slipRider(now);g.restore();voltAura(now,1)}
   g.restore();
@@ -2303,6 +2311,7 @@ const spreadOf=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});if(touches.size===1){
   // info pemain hanya lewat ikon obeng di samping nama
   const pb=portalBubble;if(pb){const px=e.offsetX/opt.zoom+lastCam.cx,py=e.offsetY/opt.zoom+lastCam.cy;if(px>=pb.x&&px<=pb.x+pb.w&&py>=pb.y&&py<=pb.y+pb.h){aim=null;return enterPortal(pb.o)}}
+  if(sel==="W"){const qx=e.offsetX/opt.zoom+lastCam.cx,qy=e.offsetY/opt.zoom+lastCam.cy,h=peerBoxes.find(b=>qx>=b.x&&qx<=b.x+26&&qy>=b.y&&qy<=b.y+26);if(h){aim=null;return playerMenu(h.id)}}
   if(wrenchBox){const wx=e.offsetX/opt.zoom+lastCam.cx,wy=e.offsetY/opt.zoom+lastCam.cy;if(wx>=wrenchBox.x&&wx<=wrenchBox.x+16&&wy>=wrenchBox.y&&wy<=wrenchBox.y+16){aim=null;return profile()}}
   point(e);cool=0}else{aim=null;pend=null;pinch=touches.size===2?spreadOf():0}};
 cv.onpointermove=e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});if(touches.size===2&&pinch){const d=spreadOf();setZoom(opt.zoom*d/pinch);pinch=d}else if(aim&&aim.id===e.pointerId)point(e)};
@@ -2901,7 +2910,7 @@ function boostGacha(args){
   if(!args.length)return "Contoh: /boostgacha 2x (10 menit), /boostgacha 8x 30, /boostgacha off";
   const off=args[0].toLowerCase()==="off",m=off?1:+args[0].toLowerCase().replace(/x/g,""),min=off?0:Math.floor(+(args[1]||10));
   if(!off&&!(Number.isInteger(m)&&m>=2&&m<=8&&min>=1&&min<=1440))return "Boost 2x sampai 8x, lama 1-1440 menit.";
-  bwCall("bw_set_boost",{p_mult:m,p_minutes:min}).then(b=>{setBoost(b);say(off?"Boost dimatikan.":`Boost X${m} dikirim ke server.`)}).catch(e=>say(bwErr(e)));
+  bwCall("bw_set_boost",{p_mult:m,p_minutes:min}).then(b=>{setBoost(b);if(!off){const from="@"+shownName().replace(/^@/,""),msg="Boost Gacha X"+m+" aktif "+min+" menit!";announce(from,msg);window.bwNet?.({k:"ann",from,msg})}say(off?"Boost dimatikan.":`Boost X${m} dikirim ke server.`)}).catch(e=>say(bwErr(e)));
   return "Mengirim boost...";
 }
 function createCodePanel(){
@@ -2974,7 +2983,7 @@ function netOpen(topic){
       const buf=o?.buf||[];buf.push([performance.now(),d.x,d.y]);if(buf.length>20)buf.shift();
       peers.set(d.id,{...o,...d,buf,at:Date.now()});
       if(!o){wsLast="";say(`<${n} entered, ${peers.size-1} others here>`)}
-      if(d.t&&d.k!==o?.k)say(`${n}: ${String(d.t).slice(0,104)}`);
+      if(d.t&&d.k!==o?.k&&!isIgnored(n))say(`${n}: ${String(d.t).slice(0,104)}`);
     }
   };
 }
@@ -2988,7 +2997,7 @@ setInterval(()=>{
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
   const gap=Math.min(1200,Math.max(110,15*(peers.size+1)**2));
-  const d={id:myId,iv:gap,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  const d={id:myId,iv:gap,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,lv:xpOf().lv,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if((j!==wsLast&&now-wsSent>=gap)||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },45);
 // ---- isi world dipakai bersama ----
@@ -3039,8 +3048,10 @@ function presOpen(){
   const w=pws=new WebSocket(SB_URL.replace("https","wss")+"/realtime/v1/websocket?apikey="+SB_KEY+"&vsn=1.0.0"),topic="realtime:bw_online",key=String(me).toLowerCase();
   const send=(event,payload,t=topic)=>w.send(JSON.stringify({topic:t,event,payload,ref:String(++pref)}));
   let beat=0;
+  window.bwNet=v=>{if(w.readyState===1)send("broadcast",{type:"broadcast",event:"g",payload:{...v,src:myId}})};
   w.onopen=()=>{send("phx_join",{config:{presence:{key,enabled:true},broadcast:{self:false}}});beat=setInterval(()=>send("heartbeat",{},"phoenix"),25000)};
   w.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic!==topic)return;
+    if(m.event==="broadcast"){if(m.payload?.event==="g")onNet(m.payload.payload||{});return}
     if(m.event==="phx_reply"&&!online.has(key)){online.add(key);send("presence",{type:"presence",event:"track",payload:{}})}
     if(m.event==="presence_state"){for(const k in m.payload)online.add(k)}
     if(m.event==="presence_diff"){for(const k in m.payload.leaves)online.delete(k);for(const k in m.payload.joins)online.add(k)}};
@@ -3051,9 +3062,100 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v13`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v15`;if(h.textContent!==t)h.textContent=t;
 },700);
+let peerBoxes=[];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const bare=n=>String(n).replace(/^@/,"").slice(0,12);
+const listOf=k=>{try{return JSON.parse(localStorage.getItem("bw_"+k+"_"+me))||[]}catch(e){return[]}};
+const addList=(k,n)=>{try{localStorage.setItem("bw_"+k+"_"+me,JSON.stringify([...new Set([...listOf(k),bare(n).toLowerCase()])]))}catch(e){}};
+function isIgnored(n){return listOf("ignore").includes(bare(n).toLowerCase())}
+const gaKeys=new Map();
+function gaSeen(v){const k=v.nama+"|"+v.item,o=gaKeys.get(k);gaKeys.set(k,Date.now());return!!o&&Date.now()-o<20000}
+let TR=null;
+const okItem=k=>{if(!/^\w{1,20}$/.test(k)||k==="W")return false;try{return!!nameOf(k)&&!!thumb(k)}catch(e){return false}};
+const clean=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>okItem(k)&&Number.isInteger(n)&&n>0&&n<=1000).slice(0,4));
+const sig=o=>JSON.stringify(Object.entries(o).sort());
+const tsend=(x)=>window.bwNet?.({k:"tr",to:TR.id,tid:TR.tid,...x});
+function playerMenu(id){
+  const p=peers.get(id);if(!p)return;const n=bare(p.n);
+  panel(`<h2>${esc(n)} <span style="color:#6f3">(${+p.lv||1})</span></h2><div style="display:grid;gap:6px">${[["tr","Trade"],["pm","Send Message"],["fr","Add as Friend"],["ig","Ignore Player"],["rp","Report Player"],["ok","Continue"]].map(([i,t])=>`<button id="pm_${i}">${t}</button>`).join("")}</div>`);
+  $("pm_ok").onclick=close;
+  $("pm_fr").onclick=()=>{addList("friend",n);close();say(n+" ditambahkan sebagai teman.")};
+  $("pm_ig").onclick=()=>{addList("ignore",n);close();say("Chat "+n+" diabaikan.")};
+  $("pm_rp").onclick=()=>{window.bwNet?.({k:"rp",from:bare(me),msg:n+" dilaporkan di world "+wname});close();say("Laporan dikirim (diterima bila Jax sedang online).")};
+  $("pm_pm").onclick=()=>{panel(`<h2>Pesan ke ${esc(n)}</h2><input id="pmt" maxlength="100"><button id="pms">Kirim</button>`);$("pms").onclick=()=>{const t=$("pmt").value.trim();if(t)window.bwNet?.({k:"pm",to:id,from:bare(me),msg:t});close();if(t)say("Pesan terkirim ke "+n+".")}};
+  $("pm_tr").onclick=()=>{TR={id,n,tid:Math.random().toString(36).slice(2),mine:{},their:{},wait:true};tsend({a:"ask",from:bare(me),u:giftUser(me)});close();say("Ajakan trade dikirim ke "+n+".")};
+}
+const slots=o=>{const e=Object.entries(o);return[0,1,2,3].map(i=>e[i]?`<button data-off="${e[i][0]}" style="width:56px;height:56px;padding:2px"><img src="${thumb(e[i][0])}" width="30" alt=""><br>${e[i][1]}</button>`:`<button style="width:56px;height:56px"></button>`).join("")};
+const lines=o=>Object.entries(o).map(([k,n])=>`<div><img src="${thumb(k)}" width="24" alt=""> (${n}) ${esc(nameOf(k))}</div>`).join("")||"<div>Tidak ada</div>";
+function tradeCancel(msg){if(!TR)return;tsend({a:"x"});if(TR.conf)window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});TR=null;close();say(msg||"Trade dibatalkan.")}
+function tradePanel(){
+  if(!TR)return;
+  const inv=Object.keys(S.inv).filter(k=>okItem(k)&&S.inv[k]>(TR.mine[k]||0));
+  panel(`<h2>Trade dengan ${esc(TR.n)}</h2><b style="color:#ffe14a">Your Offer:</b><div>${slots(TR.mine)}</div><b style="color:#6f3">Their Offer:${TR.theirOk?" ✔":""}</b><div style="pointer-events:none">${slots(TR.their)}</div><small>Ketuk item untuk menambah 1, ketuk slot untuk mengambil kembali.</small><div style="max-height:110px;overflow:auto">${inv.map(k=>`<button data-add="${k}" style="padding:2px"><img src="${thumb(k)}" width="30" alt="${esc(nameOf(k))}"><br>${S.inv[k]-(TR.mine[k]||0)}</button>`).join("")}</div><button id="tx" style="background:#d22">Cancel</button> <button id="ta">${TR.myOk?"Menunggu...":"Accept"}</button>`);
+  const change=()=>{TR.myOk=TR.theirOk=false;tsend({a:"offer",o:TR.mine});tradePanel()};
+  $("box").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const k=b.dataset.add;if(!TR.mine[k]&&Object.keys(TR.mine).length>=4)return;TR.mine[k]=(TR.mine[k]||0)+1;change()});
+  $("box").querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>{if(TR.mine[b.dataset.off]){delete TR.mine[b.dataset.off];change()}});
+  $("tx").onclick=()=>tradeCancel();
+  $("ta").onclick=()=>{TR.myOk=true;tsend({a:"ok",give:sig(TR.mine),get:sig(TR.their)});TR.theirOk?confirmPanel():tradePanel()};
+}
+function confirmPanel(){
+  TR.conf=true;
+  panel(`<h2>Trade Confirmation</h2><b style="color:#f55">You'll give:</b>${lines(TR.mine)}<b style="color:#6f3">You'll get:</b>${lines(TR.their)}<button id="td">Do The Trade!</button> <button id="tx">Cancel</button>`);
+  $("tx").onclick=()=>tradeCancel();
+  $("td").onclick=tradeCommit;
+}
+// ---- trade aman: item ditahan dulu, server yang memutuskan sah atau batal ----
+const holdKey=()=>"bw_hold_"+String(me).toLowerCase();
+const holds=()=>{try{return JSON.parse(localStorage.getItem(holdKey()))||{}}catch(e){return{}}};
+const setHold=(id,v)=>{const h=holds();if(v)h[id]=v;else delete h[id];localStorage.setItem(holdKey(),JSON.stringify(h))};
+function settle(id,st){
+  const h=holds()[id];if(!h||(st!=="done"&&st!=="cancel"))return;
+  setHold(id);for(const[k,n]of Object.entries(st==="done"?h.get:h.give))add(k,n);save();
+  if(st==="done"){say("Trade berhasil!");announce("Trade","Trade dengan "+h.n+" berhasil","#6f3")}else say("Trade batal, item dikembalikan.");
+}
+async function tradeCommit(){
+  const t=TR;if(!t)return;
+  if(!window.bwRpc||!t.u)return tradeCancel("Login dulu untuk trade.");
+  if(!Object.entries(t.mine).every(([k,n])=>S.inv[k]>=n))return tradeCancel("Item tidak cukup, trade dibatalkan.");
+  setHold(t.tid,{give:t.mine,get:t.their,n:t.n,at:Date.now()});
+  for(const[k,n]of Object.entries(t.mine))add(k,-n);save();
+  TR=null;close();say("Menunggu konfirmasi "+t.n+"...");
+  try{const st=await window.bwRpc("bw_trade_confirm",{p_id:t.tid,p_peer:t.u,p_give:t.mine,p_get:t.their});settle(t.tid,st);window.bwNet?.({k:"tr",to:t.id,tid:t.tid,a:"do"})}
+  catch(e){if(e.status===404){settle(t.tid,"cancel");say("Jalankan trade.sql di Supabase.")}}
+}
+let polling=false;
+async function tradePoll(){
+  if(polling||!me||!window.bwRpc)return;polling=true;
+  try{for(const[id,h]of Object.entries(holds()))settle(id,await window.bwRpc("bw_trade_status",{p_id:id,p_cancel:Date.now()-h.at>60000}))}catch(e){}
+  polling=false;
+}
+setInterval(()=>{if(!document.hidden)tradePoll()},3000);
+function onNet(v){
+  if(v.k==="ann")return announce(String(v.from).slice(0,16),String(v.msg).slice(0,160));
+  if(v.k==="mega"&&v.v)return showMega(v.v);
+  if(v.k==="ga"&&v.v){if(!gaSeen(v.v))gaShow({nama:String(v.v.nama).slice(0,16),item:String(v.v.item).slice(0,40),tier:v.v.tier});return}
+  if(v.k==="rp"){if(isDev())announce("Laporan",bare(v.from)+": "+String(v.msg).slice(0,100),"#f66");return}
+  if(v.to!==myId)return;
+  if(v.k==="pm"){if(!isIgnored(v.from))announce("Pesan dari "+bare(v.from),String(v.msg).slice(0,100),"#7df4ff");return}
+  if(v.k!=="tr")return;
+  if(v.a==="ask"){
+    if(TR||isIgnored(v.from))return window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});
+    const n=bare(v.from);panel(`<h2>${esc(n)} mengajak trade</h2><button id="ty">Terima</button> <button id="tn">Tolak</button>`);
+    $("ty").onclick=()=>{TR={id:v.src,n,u:String(v.u||""),tid:v.tid,mine:{},their:{}};tsend({a:"yes",u:giftUser(me)});tradePanel()};
+    $("tn").onclick=()=>{window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});close()};return;
+  }
+  if(v.a==="do")tradePoll();
+  if(!TR||v.tid!==TR.tid||v.src!==TR.id)return;
+  if(v.a==="yes"){TR.u=String(v.u||"");TR.wait=false;tradePanel()}
+  else if(v.a==="x"){TR=null;close();say("Trade dibatalkan.")}
+  else if(v.a==="offer"){TR.their=clean(v.o);if(TR.conf)window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});TR.myOk=TR.theirOk=false;TR.conf=false;tradePanel()}
+  else if(v.a==="ok"){if(v.give!==sig(TR.their)||v.get!==sig(TR.mine))return;TR.theirOk=true;TR.myOk?confirmPanel():tradePanel()}
+}
+setInterval(()=>{if(TR&&!TR.wait&&$("ov").hidden)tradeCancel()},800);
 function drawPeers(now){
+  peerBoxes=[];
   for(const p of peers.values()){
     // tampilkan 180 ms di belakang, di antara dua posisi yang diterima
     const t=performance.now()-Math.max(180,(+p.iv||110)*1.6),q=p.buf;let i=q.length-1;while(i>0&&q[i-1][0]>t)i--;
@@ -3091,15 +3193,16 @@ function drawPeers(now){
         [spread,flap,snowT,cubes,trail,fumes,fumeT,zaps,shot,keys.punch,aim]=mineFx;
       }
       {
+        const wrench=sel==="W"||(Array.isArray(p.a)&&p.a[8]==="W");
         const keepN=[me,nick,titles,modMode],ti=Array.isArray(p.ti)?p.ti:[],f=p.fl;
         try{
           me="@"+String(p.n).replace(/^@/,"").slice(0,12);nick="";modMode=false;sel="";
           titles={};for(const k of["creator","legend","dr","water","mods"])titles[k]=ti.includes(k);
           peerFlag={c:f&&/^[A-Z]{2}$/.test(f.c)?f.c:"",hide:!!(f&&f.hide)};
-          peerDraw=true;drawName();
+          peerDraw=true;drawName();if(wrench){const bx=S.x-46,by=S.y-44;g.drawImage(wrenchImg,bx,by,16,16);peerBoxes.push({x:bx-5,y:by-5,id:p.id})}
         }finally{[me,nick,titles,modMode]=keepN;peerFlag=null;peerDraw=false}
       }
-      if(p.t){const mine=says;says={t:String(p.t).slice(0,104),end:Date.now()+1000};try{drawBubble()}finally{says=mine}}
+      if(p.t&&!isIgnored(p.n)){const mine=says;says={t:String(p.t).slice(0,104),end:Date.now()+1000};try{drawBubble()}finally{says=mine}}
     }finally{[S.x,S.y,face,vx,style,red,eyeOn,orbOn,wings]=keep;[vy,floor,slip,punchT,sit,waveT,run,emo,sel,glove,pick,hairOn,neckOn,riding,opt.skin,holdT,talkEnd]=me2;g.restore()}
   }
 }
@@ -3401,7 +3504,8 @@ function superBroadcast(msg){
  gems-=SB_PRICE;write(KEY+"_gems",gems);
  const v={from:String(shownName()).replace(/^@/,""),msg,t:Date.now(),k:nameStyle(),ti:["creator","legend","dr"].filter(t=>titles[t]).join(","),at:!nick&&(isDev()||!!titles.mods),w:wname};megaLast=v.t;
  showMega(v);
- if(megaDoc)megaDoc.set(v).catch(()=>{gems+=SB_PRICE;write(KEY+"_gems",gems);say("Gagal mengirim /sb, gems dikembalikan.")});
+ window.bwNet?.({k:"mega",v});
+  if(megaDoc)megaDoc.set(v).catch(()=>{gems+=SB_PRICE;write(KEY+"_gems",gems);say("Gagal mengirim /sb, gems dikembalikan.")});
  return "";
 }
 function megaPanel(){
@@ -3451,7 +3555,7 @@ function announce(from,msg,warna){
  annT=setTimeout(()=>{d.style.top="0";d.style.transform="translate(-50%,-120%)";setTimeout(()=>d.remove(),700)},8000);
 }
 function sendServer(msg){
- const from="@"+String(shownName()).replace(/^@/,"");announce(from,msg);
+ const from="@"+String(shownName()).replace(/^@/,"");announce(from,msg);window.bwNet?.({k:"ann",from,msg});
  if(annDoc)annDoc.set({from,msg,t:Date.now()}).catch(()=>say("Gagal mengirim ke server. Hanya pemilik game yang bisa."));
  else say("Server belum tersambung: info hanya muncul di layar ini.");
 }
@@ -3567,7 +3671,7 @@ function spin(times,cost){
   }
   write(KEY+"_gems",gems);save();barSig="";sfx("break");gachaPanel(won);
   const big=won.filter(w=>GACHA.some(p=>p[3]===w[1]&&(p[0]==="EPIC"||p[0]==="LEGENDARY"))).map(w=>({nama:String(shownName()).replace(/^@/,""),tier:GACHA.find(p=>p[3]===w[1])[0],item:nameOf(gKey(w[1]))}));
-  if(big.length)setTimeout(()=>{big.forEach(gaShow);window.bwGaSend?.(big)},times*450+1500);
+  if(big.length)setTimeout(()=>{big.forEach(v=>{gaSeen(v);gaShow(v);window.bwNet?.({k:"ga",v})});window.bwGaSend?.(big)},times*450+1500);
 }
 EXTRA.VO={name:"SUPER VOLT ORB",url:"data:image/webp;base64,UklGRkoSAABXRUJQVlA4TD0SAAAvP8APEAEGjSRJyTQ/jX/DuyxIiOj/BOTdvtMRjhOsqCtF5ZEoapw2NOhiDeA4wbqUVRqwrhbXsDY1CXvQa5A4bdpvfw/c1rZtWnO8YX0rNKPff1GMfmT/CtxGku1EjSYAbOrnHxWW1ljyrlxHkq0qgz/FXe5d3C4X9/zzgCD4pfo/AfAypFQX3kWoBdIyhRWrN4ZEUENaqmSG4En/GXcApggXUk52CXpGsFkDjiw5YOzaOoc7gtBDLgZECsjzsCKm1yAYHAKgigjCdIiocgjnFX1szgqWDQcAulSpDgmHw/HBY7EqYXjQByAJJQiPZ3vkaSI2+BMDCAAtJRiq7JirLVvEFs/6AYAiVUDB39VOh9hSpd0CVQBgBUspX/K4MymBdVuhQRcAgDNvqowowGCvTvs+f9eUGTznh4aqQ12g2nCAv4Qt2rZNW5LG3Pvc+xgZadu2bdu2bdu2bf7Ztu0sV6UzXPEuzlmzFPcFSp94ZdtWLUnSWPu+5+nmHsXMzFUiM1czc0ukklbMJbWV1P0BqDEzi8zMXcwYbeEv/d2zPN22bdq2tm259jHmWmefjWObl68rbNu2Ged/sG0FbfuK2bbt69rr7DVnr9Rq23a2J3M/efImUREF3Us0hA4KwED/y0ADWsABKupb1gTAwH+zq/yoq6GImmSaUqNNBcXilT858zKJrPUOdyFWaIoiKIMLiAImwTVe6CYZgX315HtLWXztzdzKXRfZpgxpG+banwmL9d6N18Ipay/+h3Mi05axSmCFkpmlkGddqASnpQyWOShI5Ya3GfhnGDRRLPZs/0/5oBxWbjz1Z9+jZhg56+79zPNKwUzkjLnblnNXZt/2DUxPvi9gSCHWe8aNSlTFXvwPJ4DARLnos3Ob5oFdJaRksjF0mIoNCsGgGMu4MxmzMjmdGpgjXdoi2uUYmNAwAADvca6z8h+LWHXTv1y2We6CkNW9uVtKBnLSU3+ItnChRIZYw/r7ljdTw/TtU1/HBrc0255832VDqKztpjJokfTcH/acEBAAYN9PGCucIlF0IQtLqDSDY0polqVjJIGKDN6pZ5Ihr7VqMmVMXThDSpI9yGTyNuRCMVQDE5b3ONd4u3vcxBPv/+EArfve+A4ymQSJlBHpkG779psMQKDHKrD1V5eEV1QZNs0QsIhzfOvdRYzG6zf7PABaa74xt0q99IfOCbHNP4ud+jU2qYlkeR/5sOUGAApQJIMIFBAgkQDylBsWmsGNfAiQmpApg1ueQnh1uQbG/4IPcJn27B/vq6f374+sHvjcPRiSQpYCsWz0+PXPkRJSFgu5GWf6qj/kNBHlxb+5dC/9zaVclFj1q35OcKlWbLSOiBRiPrchi4XcybapbU1z/PnzINZ8W+7/BAPQ4Hr+RsWKvMAgIFmmGXMrNWkwNAhCacfZqh8PTHGJ04rjjmYGEZIgkVKpEaW+ERtKINSoeioLDFIp/O5FLyT8E4DAYBf8dpc13uJeazze78/ZePB998w6JRSsRKSApu7804kCCD0bM17x5LMX2vdMZi4XNC2ccPjhd++J4tDq1hxf9QlaymvM20lhcLZhQqmBmPFjj7Pm29zWfLsbAAAGDabnIdJGMBRmpFPCDMHSU3/wCxIK1S2JBAfQlZjhclj0nx6k6lZflDMpeCChQsMKrUsUi9re0oxNdofmiWIzKYRUBAmYagBAYNBzfsGUcAVgEVJKGnAylhEY6q0cq2+jMLVKQX0HtB9SN2pBUEIZUA7z9TYgzVSfaP/lLU1+eWCqR61W+Y4bG/vpPY1PnCnPSSm7HAxUStACg5/jNfljzpf2lQ1PvO87S4b7c/9IpaA2iQ17m/V349P/uLg3/uNi936Khz5bV3/zUdwerLcbJ//uDVUr+6HTuscPGHZA+9H1OiFgKCChcljoc7cx+RpmjM58wW6aVXv935+8360/3tLhX0oV6n5So7SdM637UrfAs+9zdgKDAHD6LBopQ8rCFil4IEGxLGVFgxk81admKq2bA5FQo7qPHyf+NKonSta4OVHd8SQUxVRCVn1Xy2br2BTdNvMADJuyXfUHWdpOSgqlyhoKaCJPgMGye64gAaQIZmkSw+LHenR9qTLxyYN+66c7fzQ5Lvu+fe3j7ZXHAUe99A3vQ6NhVQ6pWWuP6ERwdhzlscUvbmeGh9plL5g8pSxYW14gklXtsKLrEO4wRIzwz4cjULA4axBrvz13bVTn2Psbo83uv3pGacJCg2DkfUPZUsINVO2KIiu5JUzFnCUfSCKESzTUZfDALLPaBd0PXE3+OKZ9WsJpMGdNJgn3PKVu4Euw75dFEcyIJUpxlEPXkSWf7psqfPQffoE68Ih2xbGrkuUsVJFARzG0lr371M+JLSQ+un7MFOGk2v53cnOoPOdBOIFCABSmYnW9pskfu2/mZ5+5+V+3t+mfegwCI9n4s1cWxlr3b7r3F8bGfGapWseEoTBgEkc91T/1+YebyryPy/cDLdCpi1dKh0xSYNncKuGdz32BxBO/+0spVFhnXaa2B1mro5pD5fGI7Cjs4GytEyzISAlBRknkDFPtPPdzWeWU7FmDvvMoMUO5hlt+jV8//t969/P2878NPT2vah1BrEzVRBZDZQuJxy7uTN2336s/og6oE7WzqpaIZQNZ5paVY7YTJtmpCRYf5YsqFWa1bH3hDWRryJww9nPRrtilhqMfHvbb8upm/8IlhiLsCGiuaRaVURt/+OvT+uPf/9sMD7qZ8t7e+q7Ow9pgBRgyNsu9izWvf2c6KBuEekgAnSLEELRQVkogoyjURSH6znsaB1KChu2K7oSj6jZq62wj7w4lYgqgzXB77XoOw7K9nRkfMIbwVjGvGFLfXeu9tzjz/rE807CvnGXMzTGF/eWuAoRmKiVYQ2XZqAaOoUO5VRIdoYwQBBLOZJNSNAi3/CJgz2/PQgo45KKltZ5yxZKh786+v/5/lIE4PKVSG6Y/Ht30lzVDFpqQBRqmqx9y4NC01nmRtmqdV1/0Dyk5EIYAfgdJk639fbDSQut9WmqVx+yKAx1pAkoIqCFBUYaABFBoZZThibxI8CJ1kYVU+xx0TB2h0nSjL/+odoezvHgeNH/kFShtw8zXu5EsVoah2oPmoLh4yqJKAeu0rwbWMgWr6sLYuo4M4EGoMouQ4FYoB4B44BcDMXPO1335f113/m3yi+n1j/1cU3RdwUqkMNVKnxqao2bvuTmHvK1O+6ovVoyd8rF7sNX0D/l7oy/+5Ae/8938AY0Zc9bAd/kHwULYNOGNaV/9ESlx1O8/njN25ve/NURHwEMiSUlIeMqpnEVSwAw40mFn8m3Xi1d3mcr5P/QBf35QaOGtU1OtXd9Ms2P2r9/pf2poyNvwBwzd8Wx4NtpgNQxOoj0QKAkgIDzYTiE8IRmChdCRS2KuobMORQNYuMCIEKCrS71baQV2vvwyr+ztR7RzShG6DzXN1AqbXfy5+7CNA++9vz/+XjaaZk2ntUFgmVKKpAPf93ccAIIGeMRvUXb4uvBubz/p8yKzu3xvWOsobQoiOCgCKCUEEoDigGIta61lQF00VmsFi5zon5g7NWvmptkDC8Rvf40//uYepZrB28chjCQAEsXBAg0epIMBIORJyZCMkSCxxJb/0qb3/rrPx2UgGFFV6RQABc0AsPVFu9Nzj/uModuupbyvnt2c0+u5/yxTnc5Vw5QX/9sr2yMW23/E7Dt4+4Df/sLo+z/daHxqT7EdCuUgQw4xAIoSTqEPhSLbNYTZtFlzx57+3bOjtsHX/V3rvvr2Vc8nvDPfP0HhJk/GtdY7ckOnGslkRBFIhHKAQGokgzFK/Aa5TH3v3DUzHkGkaoaYrdQN5wCNai3cGLsWGIqNJJwpCXVCBgQJRTU9+oO2QxXrn600YJa72QZfF8UWhmEdBmrj4tVOMHDq/a7f+3m3/PrPve+LlbFl3RpJ6z77PPt80zD2ph74vapWOFWmBgh8d/XvXKXJpjkd04h26Aely2nsrvohlEXMMKapiLEhD1X5N00pOJNTRrltwzS5zWbtds894K7U06x395MZho2N9k+VAxIYXADRuADgHNWZfDBnLg+ekEFWrRN5qGBFMJPwlFHEukxD52D1w6HfdGlUTxp7KE2kLujSyMmDrdU2IlPOygMGADxVZbcU1TZNPtW1H4GNmbdDTYMEhhH9K8kAKoGWWSdWFiokKCrYLWIOXsBgqjnAKLlDd5mZLXv9f92J70/1sjbmHLRojmiMWHhFCLaqDqe0F+XqglETgFGtbBQ+fPbvTLZ2Nv/YmVvw6qyxd41zDNv/TjLABIpkok7SGHAKOAEwkAkYIgVDCQCac6B1PKXnsO0G92Kx/+M+avocN+LeUb+sFc2GJIVhxPH/RijW58V2ukWfwq/byAe75bdbTA05H+No+JyqOtyQsueO13y9Of/jUspqXZ/U0w01rBBaAwYDdBpAIZFQUJozpKjdqJlgEISyUvAkN8rihgyjTkPcrqLQDBBLFs2VDd9L/Z+0/qFFVSkO1n2sWGQqQ5VKZdrTGWbqoSsu7zlbNdeoYmISKUIZEtQ68XInIWaVM72XILa06bQPP9lbT/nUtv4G1QUwgOFUS/0JK998Epl+3DXidlnDyKPUbHQhMd3pTGNuz7aIf8u0wgtxNHCYRp2/e7hrk+emBjqDBG2MvPyXT9Ka4tfUwG47vSBCvP2Zz0IngI5THEJEWmVBMqBksc2pYrASJEEE1VFGw8LvchrbNWCramKfD89YzO6hhsbKWRp9uzH88q9JRItaDhG8Vf9MY6sGDESFX0GjCpEuNmKHWZY0QIuok9d+wgUs+X35nwnN4CJCWVvy6g7oMtRub8t2fAuAAiCaVbcIdfuciWS5lpESYOR9f1MJJzA9+vtnLW1T++LA46+5Z123O3/xvalrU+dGjbqragcG8mS7/GDk4ah5AjI2ryfD0iY/dsh7wSAAYNC/gEDekKBIUsI6rbT41e2nhKSSaAEJBQoy68xgasZYd2PymfrG2k3DMNChncAYXZX7qHmz0cyi73bLKezWNZEYHACEsoqSOtAZ5FZ1SgEIdKyFTSgm0AG3gBPq7MTHPNHJj3uKPd6e7fp2nDJgMNB0A5CifNxunmQPX16qNZdZ7uZrfSdUhBH+xZrNPXP4Tf0dI3jkYgDC7m8LNY6ZJy/ROw/5rGJiow+GWk+/98YnGKRVyqAGyMKwAgQtZcskIwnc8Z0doECSEVOVRNcw02UoRxU9U1+iSBCAIJSIEkUNSmsIAIr38FQWdEkhGk4lgMHO97X5m3hx6/Uv0komKmJKAIlloNX6F+XEntdx0OPGAMEKGJT6nurAQjlp6KXVYlYRKIZg0TrJwrI9f3asYd86T4KLYblPHVGsxeMPe5dyccc//E55ZtjH/dm4dQ4KgHwkZgIwx1IbySA3wJK63Gh8UcP/pwEKgADB8Dm0VtX2Z0VU2mrnsLZDBAkXodonFUWjvzRr2d+Ye1Ng5EWoi5R9YacrkfDl33sPxuPvvtzfz/DLXy+6/inaBGSWWalysjmyrSxnfvgpzvzwU+24Yvcr1KzU7vo+ylUDyX6nyIbXCekwwCBAMwA8Fh2zUu3Yb3j6ss3am5R1b1/8S5WDbvnr3/JtfPfx/laeXMH4/OZjPnzzsX7avOdKImXhGAAgdxYJSvu00z5teZXPAwungDCi7UOa9/wVTZRnAIARucDccEuJQDunhoFIDaKaI7q2ML79Cx8BgEGDA2Duq/xV8HK6C/d9f+OaMaZGmEKhCM6kLJqi16CQAnBpnmr4J0hbRaPacSUGAQTkQgYKSZA0dRFT1/YLEoZ9zkEAAEBg/K64cu3demhgmSWrPV95jSTef9yXl5K2mit5Mi2BLz0ehWKFiYQmqEkh3DVtUds3Tn3jN6QNJ6QO+9DbVS3BQ28Xmvrswx2YgMvzb1/HUwG4sk426BYCkCE1vJlEHJdB0iGs1CCimUeSqYpt1bqIda9XySCFLM6JW3wh9k4WmgQAgEHj61+v/b25o5TQxh4PuxoiSbTevfu5tC3LWlVDpaQS2RgIMjJu/Xj4TP2adT5008obXnm/J2CcEJiwp3E5va6Z5nmBL095zNW/5C4CaDZGKkFm7pg1KyXMjEQ06sMTP+kpLHOvYpLGNRHO/kTfXvDsa7/DRAeCWUQJiEAypyxZ56UUCGEnTlI8AJAEJnIYgACAAQgGIDB4GDQxTFgI/GeHQZPa/5EBAA==",info:"Ketuk 2 kali di tas untuk dipakai. Gems yang dipungut jadi 2 kali."};
 {const im=new Image();im.src=EXTRA.VO.url;WEAR.VO=im}
@@ -4241,7 +4345,7 @@ let showTitle=()=>{};
   setInterval(async()=>{if(!sess||document.hidden)return;try{setBoost(await window.bwRpc("bw_get_boost"))}catch(e){}},5000);
   setInterval(async()=>{if(!sess||document.hidden)return;try{
     const r=await api("/rest/v1/gacha_news?select=id,user_id,nama,tier,item&order=id.desc&limit=10",{token:await token()});
-    if(gaLast!==null)r.filter(e=>e.id>gaLast&&e.user_id!==sess.uid).reverse().forEach(gaShow);
+    if(gaLast!==null)r.filter(e=>e.id>gaLast&&e.user_id!==sess.uid).reverse().forEach(v=>{if(!gaSeen(v))gaShow(v)});
     gaLast=r[0]?.id||gaLast||0;
   }catch(e){}},5000);
   async function events(){
