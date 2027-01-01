@@ -3062,7 +3062,7 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v15`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v16`;if(h.textContent!==t)h.textContent=t;
 },700);
 let peerBoxes=[];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -3193,13 +3193,13 @@ function drawPeers(now){
         [spread,flap,snowT,cubes,trail,fumes,fumeT,zaps,shot,keys.punch,aim]=mineFx;
       }
       {
-        const wrench=sel==="W"||(Array.isArray(p.a)&&p.a[8]==="W");
+        const wrench=me2[8]==="W"||(Array.isArray(p.a)&&p.a[8]==="W");
         const keepN=[me,nick,titles,modMode],ti=Array.isArray(p.ti)?p.ti:[],f=p.fl;
         try{
           me="@"+String(p.n).replace(/^@/,"").slice(0,12);nick="";modMode=false;sel="";
           titles={};for(const k of["creator","legend","dr","water","mods"])titles[k]=ti.includes(k);
           peerFlag={c:f&&/^[A-Z]{2}$/.test(f.c)?f.c:"",hide:!!(f&&f.hide)};
-          peerDraw=true;drawName();if(wrench){const bx=S.x-46,by=S.y-44;g.drawImage(wrenchImg,bx,by,16,16);peerBoxes.push({x:bx-5,y:by-5,id:p.id})}
+          peerDraw=true;drawName();if(wrench){g.font="700 14px Fredoka,sans-serif";const bx=S.x+g.measureText(shownName()).width/2+5,by=S.y-44;g.drawImage(wrenchImg,bx,by,16,16);peerBoxes.push({x:bx-5,y:by-5,id:p.id})}
         }finally{[me,nick,titles,modMode]=keepN;peerFlag=null;peerDraw=false}
       }
       if(p.t&&!isIgnored(p.n)){const mine=says;says={t:String(p.t).slice(0,104),end:Date.now()+1000};try{drawBubble()}finally{says=mine}}
