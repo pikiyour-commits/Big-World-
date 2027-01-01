@@ -3155,7 +3155,7 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v20`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v21`;if(h.textContent!==t)h.textContent=t;
 },700);
 let peerBoxes=[];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -3943,19 +3943,27 @@ gcss.textContent=`#ov.full #box:has(.shophead){background:url(${GBG}) center bot
 .gstage{flex:1;min-height:90px;position:relative;overflow:hidden;border:3px solid #ffd24a;border-radius:10px;background:transparent;display:flex;align-items:center;justify-content:center}
 #box .gsil{position:absolute;width:55%;height:70%;object-fit:contain;filter:brightness(0) drop-shadow(0 0 7px #d18bff);animation:gpop .7s ease-out infinite}
 .gq{position:relative;font-size:60px;font-weight:700;color:#fff;-webkit-text-stroke:3px #1b1b45}
-.glight{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:radial-gradient(#fff 30%,#ffe45c 55%,#ffe45c00 72%);animation:glight 1.2s ease-in forwards;pointer-events:none}
-.gcards{position:absolute;inset:0;background:#2b1a0af2;display:flex;flex-wrap:wrap;gap:10px 8px;align-content:center;align-items:center;justify-content:center;padding:6px max(6px,calc(50% - 134px));overflow:auto}
-.gcard{flex:0 0 28%;min-width:0;max-width:80px;height:calc(50% - 8px);min-height:62px;max-height:78px;position:relative;transform-style:preserve-3d;animation:gflip .6s ease both}
+.gmystery{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:4px solid #7a4a00;background:linear-gradient(145deg,#ffe866,#ffc400 55%,#e89a00);box-shadow:inset 0 0 0 3px #fff6a8,0 0 18px #ffd92e;font-size:56px;font-weight:700;color:#fff;-webkit-text-stroke:3px #7a4a00;animation:gbox-in .3s ease-out,gshake .18s .3s 5 linear,gswell .9s .3s ease-in forwards}
+.gmystery.boom{animation:gboom .35s ease-out forwards}
+.gshard{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #7a4a00;background:#ffd21f;border-radius:3px;animation:gshard .6s ease-out forwards;pointer-events:none}
+.gflash{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(#fff 35%,#ffe45c 55%,#ffe45c00 72%);animation:gflash .45s ease-out forwards;pointer-events:none}
+.gcards{position:absolute;inset:0;background:transparent;display:flex;flex-wrap:wrap;gap:10px 8px;align-content:center;align-items:center;justify-content:center;padding:6px max(6px,calc(50% - 134px));overflow:auto}
+.gcard{flex:0 0 28%;min-width:0;max-width:80px;height:calc(50% - 8px);min-height:62px;max-height:78px;position:relative;animation:gprize .45s ease-out both}
 .gcard>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;line-height:1.1;background:#1d1105;color:#fff;padding:2px}
-.gcard>.gback{transform:rotateY(180deg);background:#4a2a9c;border-color:#ffd24a;color:#ffd92e;font-size:32px}
+
 .gbtns{display:flex;gap:6px}#box .gbtns button{flex:1;background:rgba(40,150,255,.38);border-color:#6ec6ff;box-shadow:none;color:#fff;text-shadow:1px 1px 0 #00264d;padding:3px;font-size:14px}
 .gbtns small{display:block;font-size:10px}
 .grow{flex:none;display:flex;align-items:center;gap:5px;border:2px solid;border-radius:7px;padding:2px 5px;font-size:10px;text-align:left}
 #box .grow img{width:24px;height:24px;object-fit:contain}
 @keyframes gfloat{50%{transform:translateY(-5px) scale(1.06)}}
 @keyframes gpop{0%{opacity:0;transform:scale(.6)}25%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
-@keyframes glight{80%{opacity:1}100%{transform:scale(18);opacity:0}}
-@keyframes gflip{0%{transform:rotateY(180deg) scale(.3);opacity:0}30%{transform:rotateY(180deg) scale(1);opacity:1}100%{transform:rotateY(360deg)}}`;
+@keyframes gbox-in{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes gshake{0%,100%{rotate:0deg}25%{rotate:-10deg}75%{rotate:10deg}}
+@keyframes gswell{100%{scale:1.25}}
+@keyframes gboom{0%{transform:scale(1.25)}100%{transform:scale(2.6);opacity:0}}
+@keyframes gshard{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+@keyframes gflash{0%{transform:scale(.5);opacity:1}100%{transform:scale(7);opacity:0}}
+@keyframes gprize{0%{transform:scale(0) rotate(-20deg);opacity:0}70%{transform:scale(1.15) rotate(4deg);opacity:1}100%{transform:scale(1)}}`;
 document.head.appendChild(gcss);
 let gTimer=0,gBusy=false;
 function gachaPanel(won){if(gachaHeld())return say("Mystery Gacha sedang disimpan.");
@@ -3980,14 +3988,21 @@ function gachaPanel(won){if(gachaHeld())return say("Mystery Gacha sedang disimpa
   $("m1").onclick=shop;
   if(!list)return;
   gBusy=true;btns.forEach(b=>b.disabled=true);$("gmsg").textContent="Membuka hadiah...";
-  stage.insertAdjacentHTML("beforeend",'<div class="glight"></div>');
+  clearInterval(gTimer);
+  stage.innerHTML='<div class="gmystery">?</div>';
+  const chest=stage.firstChild;
+  // kotak bergetar lalu meledak
+  setTimeout(()=>{
+    if(!stage.isConnected)return;
+    chest.classList.add("boom");sfx("break");
+    stage.insertAdjacentHTML("beforeend",'<i class="gflash"></i>'+Array.from({length:14},(_,i)=>{const a=i/14*6.283,d=70+Math.random()*60;return `<i class="gshard" style="--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d)}px"></i>`}).join(""));
+  },1200);
   setTimeout(()=>{
     if(!stage.isConnected){gBusy=false;return}
-    clearInterval(gTimer);
-    stage.innerHTML=`<div class="gcards">${list.map(([col,k,t],n)=>`<div class="gcard" style="animation-delay:${n*.45}s"><div style="border-color:${col}">${gImg(k)}<span>${nameOf(gKey(k))}</span><b style="color:${col}">${t}</b></div><div class="gback">?</div></div>`).join("")}</div>`;
-    list.forEach((w,n)=>setTimeout(()=>{if(stage.isConnected)sfx("break")},n*450+200));
-    setTimeout(()=>{gBusy=false;if(!stage.isConnected)return;btns.forEach(b=>b.disabled=false);$("gmsg").textContent="Kamu dapat "+list.length+" hadiah!"},list.length*450+300);
-  },1100);
+    stage.innerHTML=`<div class="gcards">${list.map(([col,k,t],n)=>`<div class="gcard" style="animation-delay:${n*.2}s"><div style="border-color:${col}">${gImg(k)}<span>${nameOf(gKey(k))}</span><b style="color:${col}">${t}</b></div></div>`).join("")}</div>`;
+    sfx("gem");
+    setTimeout(()=>{gBusy=false;if(!stage.isConnected)return;btns.forEach(b=>b.disabled=false);$("gmsg").textContent="Kamu dapat "+list.length+" hadiah!"},list.length*200+450);
+  },1700);
 }
 const dur=v=>{v=Math.max(1,Math.ceil(v));const d=v/86400|0,h=v%86400/3600|0,m=v%3600/60|0;return d?d+" hari":h?h+" jam"+(m?" "+m+" mnt":""):m?m+" menit":v+" detik"};
 $("help").onclick=()=>{
