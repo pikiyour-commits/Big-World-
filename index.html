@@ -861,6 +861,7 @@ function load(name){emo=null;lavaHits=0;redT=0;kvx=0;
   if(d){S=d;door()}else fresh();
   if(inv)S.inv=inv;
   delete S.inv.R;if(sel==="R")sel="";
+  if(S.lock)S.lock.key=false;
   S.cp=null;
   sel="";vx=vy=0;
   S.x=(DX+.5)*T;S.y=(DY+1)*T-15;
@@ -869,7 +870,18 @@ load(read(KEY+"_last")||"START");
 if(S.needLava)sprinkle();
 const get=(x,y)=>x<0||y<0||x>=W||y>=H?3:S.w[y*W+x];
 const show=k=>{if(!ACC.includes(k)&&!WEAR[k])recents=[k,...recents.filter(r=>r!==k)].slice(0,4)};
-const add=(k,n)=>{if(typeof AOK!=="undefined"&&n>0)k=SWAP[k]||k;S.inv[k]=(S.inv[k]||0)+n;if(S.inv[k]<=0){delete S.inv[k];if(sel===k)sel=""}};
+const MAXINV=200;
+const room=k=>Math.max(0,MAXINV-(S.inv[k]||0));
+// kelebihan di atas 200 (stok lama, hadiah) disimpan sebagai cadangan agar tidak hangus, lalu mengisi tas lagi saat ada tempat
+const reserve=()=>read(KEY+"_over")||{};
+const add=(k,n)=>{
+  if(typeof AOK!=="undefined"&&n>0)k=SWAP[k]||k;
+  const over=reserve(),total=(S.inv[k]||0)+n+(over[k]||0);
+  const had=over[k]||0;
+  if(total>MAXINV){over[k]=total-MAXINV;S.inv[k]=MAXINV}else{delete over[k];S.inv[k]=total}
+  if((over[k]||0)!==had)write(KEY+"_over",over);
+  if(!(S.inv[k]>0)){delete S.inv[k];if(sel===k)sel=""}
+};
 const ripe=t=>Date.now()-t.at>=I[t.id][3]*1000;
 const solid=(px,py)=>{for(let y=Math.floor((py-15)/T);y<=Math.floor((py+14.9)/T);y++)for(let x=Math.floor((px-11)/T);x<=Math.floor((px+10.9)/T);x++)if((get(x,y)&&!NOSOLID.has(get(x,y)))||(S.lock&&x===S.lock.x&&y===S.lock.y)||lockAt(x,y)||machineAt(x,y)||wmAt(x,y)||doorShut(x,y)||objSolid(x,y))return true;return false};
 function move(dx,dy){
@@ -1004,7 +1016,7 @@ function machinePanel(m){
   $("upd").onclick=()=>{m.collect=$("col").checked;save();close();say("Magplant diperbarui.")};
   $("chg").onclick=()=>{if(m.count)return say("Ambil semua isinya dulu untuk ganti item.");$("pick").hidden=!$("pick").hidden};
   const move=(k,n)=>{ // n positif: tas ke gudang, negatif: gudang ke tas
-    if(n>0)n=Math.min(n,S.inv[k]||0,MAXSTORE-m.count);else n=-Math.min(-n,m.count);
+    if(n>0)n=Math.min(n,S.inv[k]||0,MAXSTORE-m.count);else{n=-Math.min(-n,m.count,room(k));if(!n&&m.count)say(`Tas penuh: maksimal ${MAXINV}.`)}
     if(!n)return;m.item=k;m.count+=n;add(k,-n);save();machinePanel(m);
   };
   $("box").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>move(b.dataset.k,MAXSTORE));
@@ -1430,13 +1442,13 @@ function vendPanel(v){
   if(own){
     const put=k=>{const n=vCount(k);if(!n)return say("Item itu tidak ada di tas.");v.item=k;v.stock+=n;vGive(k,-n);redo()};
     $("box").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>put(b.dataset.k));
-    if(v.item){$("add").onclick=()=>put(v.item);$("take").onclick=()=>{if(v.stock)vGive(v.item,v.stock);v.stock=0;v.item=null;redo()}}
+    if(v.item){$("add").onclick=()=>put(v.item);$("take").onclick=()=>{const t=["G","T","U"].includes(v.item)?v.stock:Math.min(v.stock,room(v.item));if(v.stock&&!t)return say(`Tas penuh: maksimal ${MAXINV}.`);if(t)vGive(v.item,t);v.stock-=t;if(v.stock<=0){v.stock=0;v.item=null}redo()}}
     $("c1").onchange=()=>{$("c2").checked=!$("c1").checked};$("c2").onchange=()=>{$("c1").checked=!$("c2").checked};
     $("set").onclick=()=>{v.price=Math.max(0,Math.min(1e6,Math.floor(+$("price").value)||0));v.per=$("c2").checked;redo();$("box").insertAdjacentHTML("afterbegin",'<div class="upd">UPDATE VENDING MACHINE</div>');$("box").scrollTop=0;say("UPDATE VENDING MACHINE");sfx("gem")};
-    $("earn").onclick=()=>{if(v.earn)add("L",v.earn);v.earn=0;redo()};
+    $("earn").onclick=()=>{const t=Math.min(v.earn,room("L"));if(v.earn&&!t)return say("Tas penuh: World Lock maksimal 200.");if(t)add("L",t);v.earn-=t;redo()};
     $("lift").onclick=()=>{if(v.stock||v.earn)return say("Kosongkan stok dan ambil hasil jualan dulu.");S.vends=S.vends.filter(a=>a!==v);add("E",1);save();close()};
   }else $("box").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
-    const m=+b.dataset.buy,n=Math.min(v.per?m*v.price:m,v.stock),cost=v.per?Math.ceil(n/v.price):n*v.price;
+    const m=+b.dataset.buy,want=Math.min(v.per?m*v.price:m,v.stock),n=["G","T","U"].includes(v.item)?want:Math.min(want,room(v.item)),cost=v.per?Math.ceil(n/v.price):n*v.price;if(want&&!n)return say(`Tas penuh: maksimal ${MAXINV}.`);
     if(!n||!v.price)return;if((S.inv.L||0)<cost)return say("World Lock belum cukup.");
     add("L",-cost);v.earn+=cost;v.stock-=n;vGive(v.item,n);logHistory(`membeli ${n} ${nameOf(v.item)}`);sfx("gem");redo();
   });
@@ -1529,7 +1541,7 @@ function stash(o,k){
   if(o.t==="GATE"&&!o.open)return say("Buka dulu mulutnya.");
   (o.items||={})[k]=(o.items[k]||0)+1;o.last=k;add(k,-1);if(k==="C"&&!S.inv.C)riding=false;save();sfx("gem");say(`${nameOf(k)} disimpan di ${EXTRA[o.t].name}.`);
 }
-function takeOut(o,k){const n=o.items?.[k];if(!n||!mayUse(o))return;delete o.items[k];if(ACC.includes(k)){const a=DISP[k]||[],i=a.indexOf(wname);a.splice(i<0?0:i,1);syncShown();barSig=""}else add(k,n);save();sfx("gem");say(`Diambil: ${n} ${nameOf(k)}.`)}
+function takeOut(o,k){let n=o.items?.[k];if(!n||!mayUse(o))return;if(!ACC.includes(k)){const t=Math.min(n,room(k));if(!t)return say(`Tas penuh: maksimal ${MAXINV}.`);if(t<n)o.items[k]=n-t;else delete o.items[k];n=t}else delete o.items[k];if(ACC.includes(k)){const a=DISP[k]||[],i=a.indexOf(wname);a.splice(i<0?0:i,1);syncShown();barSig=""}else add(k,n);save();sfx("gem");say(`Diambil: ${n} ${nameOf(k)}.`)}
 function lift(o){S.objs=S.objs.filter(a=>a!==o);add(o.t,1);save();sfx("break");burst(o.x,o.y,"#9fd8ff",14);say(EXTRA[o.t].name+" kembali ke tas.")}
 function objPanel(o){
   aim=null;const own=mayUse(o);
@@ -2432,19 +2444,34 @@ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
   if(a!=="fav"&&EXTRA[sel])return say(EXTRA[sel].info);
   if(a==="fav"){favs=favs.includes(sel)?favs.filter(k=>k!==sel):[...favs,sel];write(KEY+"_fav",favs);return say(favs.includes(sel)?"Masuk favorit.":"Dihapus dari favorit.")}
   if(a==="info"){const id=+sel.slice(1),it=LOCKS[sel]?null:I[id];
-    panel(`<h2>${nameOf(sel)}</h2><div>${icon(sel)}</div><div>Jumlah: <b>${S.inv[sel]}</b></div>${it?`<div>Rarity ${it[4]} \u00b7 peluang benih ${Math.round(it[5]*100)}%</div><div>${it[3]?"Tumbuh "+dur(it[3]):"Tanpa masa tumbuh"}</div>`:"<div>Mengunci world agar hanya pemilik yang bisa mengubahnya.</div>"}<button id="m1">Tutup</button>`);
+    panel(`<h2>${nameOf(sel)}</h2><div>${icon(sel)}</div><div>Jumlah: <b>${S.inv[sel]}</b> / ${MAXINV}</div>${reserve()[sel]?`<div>Cadangan: <b>${reserve()[sel]}</b> (mengisi tas otomatis)</div>`:""}${it?`<div>Rarity ${it[4]} \u00b7 peluang benih ${Math.round(it[5]*100)}%</div><div>${it[3]?"Tumbuh "+dur(it[3]):"Tanpa masa tumbuh"}</div>`:"<div>Mengunci world agar hanya pemilik yang bisa mengubahnya.</div>"}<button id="m1">Tutup</button>`);
     $("m1").onclick=close;return}
-  if(a==="drop"){const x=S.x+face*T*1.6;(S.loot||=[]).push({k:sel,x,y:S.y});add(sel,-1);save();logHistory("menjatuhkan 1 "+nameOf((S.loot[S.loot.length-1]).k));return say("Dijatuhkan 1. Sentuh untuk mengambilnya lagi.")}
+  if(String(sel).startsWith("WK_"))return say("World Key hanya bisa dipindahkan lewat trade.");
+  if(a==="drop"){const k=sel;return amountPanel(k,"Jatuhkan",n=>{
+    (S.loot||=[]).push({k,n,x:S.x+face*T*1.6,y:S.y,at:Date.now()});add(k,-n);save();logHistory(`menjatuhkan ${n} ${nameOf(k)}`);say(`Dijatuhkan ${n}. Sentuh untuk mengambilnya lagi.`)})}
   if(LOCKS[sel])return say("Kunci tidak bisa didaur ulang.");
-  if(armed!==sel){armed=sel;return say(`Ketuk lagi untuk mendaur ulang 1 ${nameOf(sel)}.`)}
-  const g2=Math.max(1,I[+sel.slice(1)][4]||1);gems+=g2;write(KEY+"_gems",gems);add(sel,-1);armed="";save();say(`Didaur ulang: +${g2} gems.`);
+  const k=sel,each=Math.max(1,I[+k.slice(1)]?.[4]||1);
+  amountPanel(k,"Daur ulang",n=>{gems+=each*n;write(KEY+"_gems",gems);add(k,-n);save();say(`Didaur ulang ${n}: +${each*n} gems.`)},n=>`Dapat ${each*n} gems`);
 });
+// pilih jumlah 1-200 untuk daur ulang / jatuhkan
+function amountPanel(k,title,done,note){
+  const max=Math.min(MAXINV,S.inv[k]||0),world=wname;
+  if(max<1)return say("Item tidak ada di tas.");
+  panel(`<h2>${title}: ${esc(nameOf(k))}</h2><small>Punya: ${S.inv[k]}. Mau berapa?</small><div class="qrow"><button id="qm">−</button><input id="qn" type="number" inputmode="numeric" min="1" max="${max}" value="1"><button id="qp">+</button></div><div class="qrow">${[10,50,100].filter(n=>n<max).map(n=>`<button data-q="${n}">${n}</button>`).join("")}<button data-q="${max}">Semua</button></div><small id="qinfo"></small><button id="qok">${title}</button><button id="m1">Batal</button>`);
+  const inp=$("qn"),val=()=>Math.max(1,Math.min(max,Math.floor(+inp.value)||1)),show=v=>{if(v!==undefined)inp.value=v;inp.value=val();$("qinfo").textContent=note?note(val()):""};
+  inp.onkeydown=e=>e.stopPropagation();inp.onchange=()=>show();inp.oninput=()=>{$("qinfo").textContent=note?note(val()):""};
+  $("qm").onclick=()=>show(val()-1);$("qp").onclick=()=>show(val()+1);
+  $("box").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>show(+b.dataset.q));
+  $("qok").onclick=()=>{const n=Math.min(val(),S.inv[k]||0);close();if(n>0&&world===wname)done(n)};
+  $("m1").onclick=close;show();
+}
 // Display Box di tempat berdiri atau tepat di depan pemain
 const nearBox=()=>[0,face,-face].map(d=>objAt(Math.floor(S.x/T)+d,Math.floor(S.y/T))).find(o=>o&&o.t==="DBOX");
 const lootCache={};
+let fullAt=0;
 function drawLoot(){
   S.loot=(S.loot||[]).filter(l=>{
-    if(death<=0&&Date.now()-(l.at||0)>300&&Math.abs(l.x-S.x)<24&&Math.abs(l.y-S.y)<30){add(l.k,l.n||1);logHistory(`mengambil ${l.n||1} ${nameOf(l.k)}`);sfx("gem");say(`Mengambil ${l.n||1} ${nameOf(l.k)}.`);return false}
+    if(death<=0&&Date.now()-(l.at||0)>300&&Math.abs(l.x-S.x)<24&&Math.abs(l.y-S.y)<30){const t=Math.min(l.n||1,room(l.k));if(t>0){add(l.k,t);logHistory(`mengambil ${t} ${nameOf(l.k)}`);sfx("gem");say(`Mengambil ${t} ${nameOf(l.k)}.`);l.n=(l.n||1)-t;if(l.n<=0)return false}else if(Date.now()-fullAt>3000){fullAt=Date.now();say(`Tas penuh: ${nameOf(l.k)} maksimal ${MAXINV}.`)}}
     const url=icon(l.k).match(/src="([^"]+)"/)[1],img=lootCache[url]||(lootCache[url]=Object.assign(new Image(),{src:url}));g.drawImage(img,l.x-9,l.y-9+Math.sin(performance.now()/300+l.x)*3,18,18);
     return true;
   });
@@ -2674,7 +2701,7 @@ function travel(n,done){
   setTimeout(()=>{$("loading").hidden=true;loading=false;sfx("enter");done&&done()},600);
 }
 function lobby(){
-  if(S){delete S.inv.R;if(sel==="R")sel="";save()}
+  if(S){delete S.inv.R;if(sel==="R"||String(sel).startsWith("WK_"))sel="";if(S.lock)S.lock.key=false;save()}
   if(S&&S.cp){S.cp=null;save()}
   save();sfx("exit");
   const visits=read(KEY+"_visits")||{},recent=read(KEY+"_list")||[wname];
@@ -3087,7 +3114,7 @@ async function pullWorld(){
   try{
     const row=(await window.bwApi("/rest/v1/bw_worlds?select=data&name=eq."+encodeURIComponent(name)))[0];
     if(world!==S)return;
-    if(row){for(const k of[...WHOLE,...EACH])if(k in row.data)S[k]=row.data[k]??undefined;S.trees||={};door();S.x=(DX+.5)*T;S.y=(DY+1)*T-15;save()}
+    if(row){const hadKey=!!S.lock?.key;for(const k of[...WHOLE,...EACH])if(k in row.data)S[k]=row.data[k]??undefined;if(S.lock&&S.lock.owner===me)S.lock.key=hadKey;S.trees||={};door();S.x=(DX+.5)*T;S.y=(DY+1)*T-15;save()}
     else await pushWorld(name,world);
     takeSnap();wsS=world;wDirty=!!row&&[...WHOLE,...EACH].some(k=>S[k]!==undefined&&!(k in row.data));say("World "+name+" tersambung.");
   }catch(e){wFail(e)}finally{wBusy=false}
@@ -3128,7 +3155,7 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v18`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v19`;if(h.textContent!==t)h.textContent=t;
 },700);
 let peerBoxes=[];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -3140,7 +3167,7 @@ const gaKeys=new Map();
 function gaSeen(v){const k=v.nama+"|"+v.item,o=gaKeys.get(k);gaKeys.set(k,Date.now());return!!o&&Date.now()-o<20000}
 let TR=null;
 const okItem=k=>{if(!/^\w{1,20}$/.test(k)||k==="W")return false;try{return!!nameOf(k)&&!!thumb(k)}catch(e){return false}};
-const clean=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>okItem(k)&&Number.isInteger(n)&&n>0&&n<=1000).slice(0,4));
+const clean=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>okItem(k)&&Number.isInteger(n)&&n>0&&n<=200).slice(0,4));
 const sig=o=>JSON.stringify(Object.entries(o).sort());
 const tsend=(x)=>window.bwNet?.({k:"tr",to:TR.id,tid:TR.tid,...x});
 function playerMenu(id){
@@ -3164,8 +3191,10 @@ let askTid="",askAt=0;
 const closeTradeBox=()=>{if($("td")||$("qn"))close()};
 function tradeCancel(msg){if(!TR)return;tsend({a:"x"});if(TR.conf)window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});closeTradeBox();TR=null;hideTrade();say(msg||"Trade dibatalkan.")}
 function cleanOffer(o){
-  return Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>isKey(k)?n===1&&k==="WK_"+wname&&!!S.lock&&giftUser(S.lock.owner)===TR.u&&giftUser(TR.m)===TR.u:okItem(k)&&Number.isInteger(n)&&n>0&&n<=1000).slice(0,4));
+  return Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>isKey(k)?n===1&&k==="WK_"+wname&&!!S.lock&&giftUser(S.lock.owner)===TR.u&&giftUser(TR.m)===TR.u:okItem(k)&&Number.isInteger(n)&&n>0&&n<=200).slice(0,4));
 }
+// barang yang diterima tidak boleh membuat tumpukan lebih dari 200
+const tradeFull=t=>Object.entries(t.their).find(([k,n])=>!isKey(k)&&(S.inv[k]||0)-(t.mine[k]||0)+n>MAXINV);
 const canGive=(k,n)=>isKey(k)?k===myKey()&&!!TR.m:S.inv[k]>=n;
 function offerAdd(k){
   if(!TR.mine[k]&&Object.keys(TR.mine).length>=4)return say("Maksimal 4 jenis item.");
@@ -3178,7 +3207,7 @@ function offerAdd(k){
 }
 // pilih jumlah item yang ditawarkan
 function qtyPanel(k){
-  const tid=TR.tid,max=isKey(k)?1:Math.min(1000,S.inv[k]||0),cur=TR.mine[k]||0;
+  const tid=TR.tid,max=isKey(k)?1:Math.min(MAXINV,S.inv[k]||0),cur=TR.mine[k]||0;
   if(max<1)return say("Item tidak cukup.");
   panel(`<h2>${esc(nameOf(k))}</h2><small>Punya: ${max}. Mau kasih berapa?</small><div class="qrow"><button id="qm">−</button><input id="qn" type="number" inputmode="numeric" min="1" max="${max}" value="${cur||1}"><button id="qp">+</button></div><div class="qrow">${[10,50,200].filter(n=>n<max).map(n=>`<button data-q="${n}">${n}</button>`).join("")}<button data-q="${max}">Semua</button></div><button id="qok">Tawarkan</button>${cur?'<button id="qdel">Hapus dari tawaran</button>':""}<button id="m1">Batal</button>`);
   const inp=$("qn"),fix=v=>inp.value=Math.max(1,Math.min(max,Math.floor(+v)||1)),same=()=>TR&&TR.tid===tid;
@@ -3239,7 +3268,7 @@ function tradePanel(){
   box.querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>{if(TR.mine[b.dataset.off])qtyPanel(b.dataset.off)});
   box.querySelectorAll(".tclose").forEach(b=>b.onclick=()=>tradeCancel());
   $("ttx").onclick=()=>tradeCancel();
-  $("tta").onclick=()=>{if(TR.conf)return confirmPanel();if(!Object.keys(TR.mine).length&&!Object.keys(TR.their).length)return say("Tawaran masih kosong.");TR.myOk=true;tsend({a:"ok",give:sig(TR.mine),get:sig(TR.their)});if(TR.theirOk){confirmPanel();tradePanel()}else tradePanel()};
+  $("tta").onclick=()=>{if(TR.conf)return confirmPanel();if(!Object.keys(TR.mine).length&&!Object.keys(TR.their).length)return say("Tawaran masih kosong.");const full=tradeFull(TR);if(full)return say(`Tas penuh: ${nameOf(full[0])} maksimal ${MAXINV}.`);TR.myOk=true;tsend({a:"ok",give:sig(TR.mine),get:sig(TR.their)});if(TR.theirOk){confirmPanel();tradePanel()}else tradePanel()};
   try{tradeFace($("tfa"),true);tradeFace($("tfb"),false)}catch(e){}
 }
 function confirmPanel(){
@@ -3262,6 +3291,7 @@ async function tradeCommit(){
   const t=TR;if(!t)return;
   if(!window.bwRpc||!t.u)return tradeCancel("Login dulu untuk trade.");
   if(!Object.entries(t.mine).every(([k,n])=>canGive(k,n)))return tradeCancel("Item tidak cukup, trade dibatalkan.");
+  if(tradeFull(t))return tradeCancel("Tas penuh (maks 200), trade dibatalkan.");
   const keys=[...Object.keys(t.mine).filter(isKey).map(k=>({w:k.slice(3),from:me,to:t.m})),...Object.keys(t.their).filter(isKey).map(k=>({w:k.slice(3),from:t.m,to:me}))];
   setHold(t.tid,{give:t.mine,get:t.their,n:t.n,to:t.id,at:Date.now(),keys});
   for(const[k,n]of Object.entries(t.mine))if(!isKey(k))add(k,-n);save();
@@ -3571,6 +3601,7 @@ function shop(){
   $("box").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{shopTab=b.dataset.tab;shop()});
   $("box").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
     const c=list[+b.dataset.n];if(timerOver(c.key))return say(`Waktu penjualan ${c.name} sudah habis.`);if(c.key==="FE"&&S.inv.FE)return say("Kamu sudah punya Focused Eye.");
+    if(room(c.key)<1)return say(`Tas penuh: ${c.name} maksimal ${MAXINV}.`);
     if(c.tok){if(tokens<c.price)return say("Token belum cukup. Selesaikan quest harian.");tokens-=c.price;write(KEY+"_token",tokens)}
     else{if(gems<c.price)return say("Gems belum cukup.");gems-=c.price;write(KEY+"_gems",gems)}
     add(c.key,1);save();sfx("gem");say(`Membeli ${c.name}.`);shop();
@@ -3635,6 +3666,7 @@ GEM.forEach(([,,,hi,base,lo],t)=>{const c=GEMIMG[t],q=c.getContext("2d");c.width
  q.imageSmoothingEnabled=false;const d=34+t*3.5;q.drawImage(p,(48-d)/2,(48-d)/2,d,d)});
 try{gemIconURL=GEMIMG[4].toDataURL();$("pgem").src=gemIconURL}catch(e){}
 const AOK=1;for(const k in SWAP)if(S.inv[k]){add(SWAP[k],S.inv[k]);delete S.inv[k]}
+for(const k in S.inv)if(S.inv[k]>MAXINV)add(k,0);save();
 // pesan Megaphone dikirim ke semua pemain, tampil hanya di bilah informasi atas
 let megaDoc=null,megaLast=0;
 const OWNER_GREEN="#3dff5c";
