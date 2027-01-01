@@ -631,14 +631,20 @@ function rider(now,live){
   else ride(now,live);
 }
 function ride(now,live){
+  if(!riding&&(peerDraw?peerCow:cowOn)&&death<=0){
+    const b=cowBob(now,!!vx);g.save();g.beginPath();g.rect(S.x-120,S.y-130,240,124+b);g.clip();
+    g.translate(0,-14+b);body(now,false);g.restore();return;
+  }
   if(!riding)return body(now,live);
   g.save();g.beginPath();g.rect(S.x-120,S.y-130,240,126+tracBob(now));g.clip(); // kaki tersembunyi di dalam kabin
   g.translate(-face*9,-14+tracBob(now));body(now,false);g.restore();
 }
-// sapi dan bajak di depan pemain (gambar menghadap kanan)
-function cowBody(now,moving){g.drawImage(EXTRA.CW.img,-31,-39+(moving?Math.sin(now/70)*1.2:0),62,39)}
+// pemain duduk di gerobak belakang (gambar menghadap kanan)
+let peerCow=false;
+const cowBob=(now,moving)=>moving?Math.sin(now/70)*1.2:0;
+function cowBody(now,moving){g.drawImage(EXTRA.CW.img,-38,-48+cowBob(now,moving),76,48)}
 function drawCow(now){
-  g.save();g.translate(S.x+face*38,S.y+15);g.scale(face,1);if(ghost)g.globalAlpha=.2;
+  g.save();g.translate(S.x+face*19,S.y+15);g.scale(face,1);if(ghost)g.globalAlpha=.2;
   cowBody(now,!!vx);g.restore();
 }
 function setCow(on){
@@ -1903,6 +1909,7 @@ const LOCKURL="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w
 const lockImg=new Image();lockImg.src=LOCKURL;
 // tingkatan kunci: 100 kunci ditukar menjadi 1 tingkat di atasnya
 const LOCKS={L:{name:"World Lock",next:"D",url:LOCKURL,img:lockImg,glow:"#fff27a"},D:{name:"Diamond Lock",next:"N",glow:"#8ff4ff"},N:{name:"ABYSS LOCK",glow:"#c9ced8"}};
+const lockLook=k=>!k||k==="L"?{...LOCKS.FL,glow:LOCKS.L.glow}:LOCKS[k];
 const recolor=list=>list.reduce((u,[a,b])=>u.replaceAll(encodeURIComponent(a),encodeURIComponent(b)),LOCKURL);
 const FROM=["#6b3a00","#ffc814","#fff59a","#d98f00","#ffd91c","#fff6a0","#e89a00","#ffe63d","#ffb000","#c27800"];
 for(const [k,cols] of [["D",["#0a4a6b","#35cfee","#d8fbff","#1596c4","#63e4fa","#e4fdff","#1fa6d4","#8defff","#2bbbe0","#0f86b0"]],["N",["#2a0a52","#a63be0","#ffc2f7","#6a1fb0","#d24be8","#ffd0fa","#6b2ac9","#f06ae6","#ff9a3d","#c8601a"]]]){
@@ -2296,7 +2303,7 @@ function frame(now){
   drawAreas();
   if(S.lock){
     const lx=S.lock.x*T,ly=S.lock.y*T;
-    g.shadowColor=LOCKS[S.lock.kind||"L"].glow;g.shadowBlur=10+Math.sin(now/300)*6;g.drawImage(LOCKS[S.lock.kind||"L"].img,lx,ly,T,T);g.shadowBlur=0;
+    g.shadowColor=lockLook(S.lock.kind).glow;g.shadowBlur=10+Math.sin(now/300)*6;g.drawImage(lockLook(S.lock.kind).img,lx,ly,T,T);g.shadowBlur=0;
     // kilatan yang menyapu badan gembok
     const sh=(now%2200)/600;
     if(sh<1){g.save();g.beginPath();g.rect(lx+2,ly+15,28,15);g.clip();g.fillStyle="#fff9";const bx=lx-14+sh*54;g.beginPath();g.moveTo(bx+8,ly+15);g.lineTo(bx+14,ly+15);g.lineTo(bx+6,ly+30);g.lineTo(bx,ly+30);g.fill();g.restore()}
@@ -2350,7 +2357,7 @@ function frame(now){
   drawDeath(dt);
   if(opt.snow&&!ghost)drawSnow(dt);else flakes=[];
   g.font="700 14px Fredoka,sans-serif";g.textAlign="center";g.lineJoin="round";g.lineWidth=4;g.strokeStyle="#24160c";
-  g.save();if(ghost)g.globalAlpha=.2;if(riding)g.translate(0,-14);drawName();drawBubble();drawEmoteFx(now);g.restore();
+  g.save();if(ghost)g.globalAlpha=.2;if(riding||cowOn)g.translate(0,-14);drawName();drawBubble();drawEmoteFx(now);g.restore();
   drawExtras();drawTreeLabels();drawPortalBubble();drawVendBubble();
   tractorSmoke(dt);
   if(riding&&death<=0){
@@ -2726,18 +2733,35 @@ function travel(n,done){
   setTimeout(()=>{if(n!==wname){save();load(n);hit="";hits=0;bits=[];flakes=[];zaps=[];shot=null;death=0;save()}else{S.cp=null;S.x=(DX+.5)*T;S.y=(DY+1)*T-15;vx=vy=0;save()}},250);
   setTimeout(()=>{$("loading").hidden=true;loading=false;sfx("enter");done&&done()},600);
 }
+// ---- world populer, sama untuk semua pemain (baris khusus _VISITS di bw_worlds) ----
+let popVisits={},popEnter=null;
+const readVisits=()=>window.bwApi("/rest/v1/bw_worlds?select=data&name=eq._VISITS").then(r=>r[0]?.data||{});
+function loadPop(){drawPop();if(window.bwApi)readVisits().then(v=>{popVisits=v;drawPop()}).catch(()=>{})}
+function addVisit(n){
+  if(!window.bwApi)return;
+  readVisits().then(v=>{v[n]=(+v[n]||0)+1;return window.bwApi("/rest/v1/bw_worlds?on_conflict=name",{method:"POST",body:{name:"_VISITS",data:v},prefer:"resolution=merge-duplicates,return=minimal"})}).catch(()=>{});
+}
+function drawPop(){
+  const el=document.getElementById("pop");if(!el)return;
+  const count={};for(const k of online){const w=onlineWorld.get(k);if(w)count[w]=(count[w]||0)+1}
+  const list=[...new Set([...Object.keys(popVisits),...Object.keys(count)])].filter(n=>/^[A-Z0-9]{1,12}$/.test(n))
+    .sort((a,b)=>(count[b]||0)-(count[a]||0)||(popVisits[b]||0)-(popVisits[a]||0)).slice(0,10);
+  const html=list.map(n=>`<button class="purple" data-p="${n}">${n} · 👤${count[n]||0}</button>`).join("")||"<small>Belum ada world yang dikunjungi.</small>";
+  if(el.dataset.h===html)return;
+  el.dataset.h=html;el.innerHTML=html;
+  el.querySelectorAll("button").forEach(x=>x.onclick=()=>popEnter(x.dataset.p));
+}
 function lobby(){
   if(S){delete S.inv.R;if(sel==="R"||String(sel).startsWith("WK_"))sel="";if(S.lock)S.lock.key=false;save()}
   if(S&&S.cp){S.cp=null;save()}
   save();sfx("exit");
   const visits=read(KEY+"_visits")||{},recent=read(KEY+"_list")||[wname];
   const all=[...new Set([...recent,...Object.keys(visits)])];
-  const top=all.filter(n=>visits[n]>1).sort((a,b)=>visits[b]-visits[a]).slice(0,10);
   const mine=all.filter(n=>read(wkey(n))?.lock?.owner===me);
   let k=0;
   const group=(title,list,cls,empty)=>`<h3>${title}</h3><div class="chips">${list.map(n=>`<button class="${cls}" data-w="${n}" style="animation-delay:-${(k++*.37%3).toFixed(2)}s">${n}</button>`).join("")||`<small>${empty}</small>`}</div>`;
   panel(`<h2 style="margin:0;line-height:0;text-align:center"><img alt="Big World" src="${window.BW_LOGO}" style="width:auto!important;height:56px!important;max-width:80%!important;margin:0!important;image-rendering:auto"></h2><label class="row">Nama world <input id="name" maxlength="12" placeholder="KETIK NAMA"></label>
-${group("🏆 Sering dikunjungi",top,"purple","Kunjungi world dua kali agar muncul di sini.")}
+<h3>🏆 Sering dikunjungi</h3><div class="chips" id="pop"><small>Memuat...</small></div>
 ${group("🔒 World milikku",mine,"green","Pasang World Lock agar world jadi milikmu.")}
 ${group("🕘 Riwayat",recent,"gray","Belum ada riwayat.")}
 <div class="nav"><button id="back">Kembali</button><button id="home" aria-label="World START">🏠</button><button id="go">Masuk world</button></div>`);
@@ -2746,22 +2770,14 @@ ${group("🕘 Riwayat",recent,"gray","Belum ada riwayat.")}
     n=n.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);if(!n)return say("Ketik nama world dulu.");
     if(!isDev()){const b=until("ban",me);if(b)return say(`Kamu diban: ${b.why}.`)}
     const w=db("warn",{})[me.toLowerCase()];if(w){punish("warn",me);setTimeout(()=>say("⚠ Peringatan: "+w.msg),300)}
-    visits[n]=(visits[n]||0)+1;write(KEY+"_visits",visits);travel(n,()=>say("Masuk world "+n));
+    visits[n]=(visits[n]||0)+1;write(KEY+"_visits",visits);addVisit(n);travel(n,()=>say("Masuk world "+n));
   };
   $("go").onclick=()=>enter($("name").value);
   $("name").onkeydown=e=>{if(e.key==="Enter")enter($("name").value)};
   $("home").onclick=()=>enter("START");
   $("back").onclick=()=>{close();showTitle()};
-  // daftar world yang tersimpan di server, sama untuk semua pemain
-  window.bwApi?.("/rest/v1/bw_worlds?select=name&order=name&limit=40").then(rows=>{
-    const nav=$("box").querySelector(".nav"),list=rows.map(r=>String(r.name)).filter(n=>/^[A-Z0-9]{1,12}$/.test(n));
-    if(!nav||!$("go")||!list.length||$("srvw"))return;
-    const d=document.createElement("div");d.id="srvw";
-    d.innerHTML=`<h3>🌐 World di server</h3><div class="chips">${list.map(n=>`<button class="purple">${n}</button>`).join("")}</div>`;
-    d.querySelectorAll("button").forEach(b=>b.onclick=()=>enter(b.textContent));
-    nav.before(d);
-  }).catch(()=>{});
   $("box").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>enter(b.dataset.w));
+  popEnter=enter;loadPop();
 }
 // ---- kunci inggris & info pemain ----
 const WRENCHURL="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M20 3a8 8 0 00-7 11L3 24a3 3 0 005 5l10-10a8 8 0 0011-9l-5 5-6-2-1-5z" fill="#c3ced9" stroke="#33424f" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="26" r="1.6" fill="#33424f"/></svg>');
@@ -2908,7 +2924,8 @@ function xpTick(name){
 }
 let lastId=1;
 // gambar karakter kecil untuk foto profil
-function avatar(c){
+function avatar(c){const c0=cowOn,p0=peerCow;cowOn=peerCow=false;try{avatar0(c)}finally{cowOn=c0;peerCow=p0}}
+function avatar0(c){
   if(!c)return;const q=c.getContext("2d"),main=g,old=[vx,punchT,waveT,sel,floor,face,spread,snowT,flap,holdT];
   try{
     const k=Math.min(c.width/(wings?86:riding?82:44),c.height/(riding?76:62));
@@ -3160,28 +3177,32 @@ let netState="menyambung...";
 const badge=document.createElement("div");badge.style.cssText="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:5;background:#000b;color:#fff;font:700 12px system-ui;padding:3px 8px;border-radius:8px;pointer-events:none;white-space:nowrap";document.body.append(badge);
 setInterval(()=>{badge.hidden=!ws||!$("ov").hidden||netState==="ok";badge.textContent=netState},500);
 // jumlah pemain online di seluruh game (Supabase presence)
-const online=new Set(),onlineName=new Map();let pws=null,pref=0;
+const online=new Set(),onlineName=new Map(),onlineWorld=new Map();let pws=null,pref=0;
 function presOpen(){
   if(pws||!me||!window.bwApi||document.hidden)return;
   const w=pws=new WebSocket(SB_URL.replace("https","wss")+"/realtime/v1/websocket?apikey="+SB_KEY+"&vsn=1.0.0"),topic="realtime:bw_online",key=String(me).toLowerCase();
   const send=(event,payload,t=topic)=>w.send(JSON.stringify({topic:t,event,payload,ref:String(++pref)}));
-  let beat=0;
+  let beat=0,sentW="";
+  window.bwWorld=n=>{if(n!==sentW&&w.readyState===1&&online.has(key)){sentW=n;send("presence",{type:"presence",event:"track",payload:{n:String(me),w:n}})}};
   window.bwNet=v=>{if(w.readyState===1)send("broadcast",{type:"broadcast",event:"g",payload:{...v,src:myId}})};
   w.onopen=()=>{send("phx_join",{config:{presence:{key,enabled:true},broadcast:{self:false}}});beat=setInterval(()=>send("heartbeat",{},"phoenix"),25000)};
   w.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic!==topic)return;
     if(m.event==="broadcast"){if(m.payload?.event==="g")onNet(m.payload.payload||{});return}
     if(m.event==="phx_reply"&&!online.has(key)){online.add(key);send("presence",{type:"presence",event:"track",payload:{n:String(me)}})}
-    const seen=(k,v)=>{online.add(k);const n=v?.metas?.[0]?.n;if(n)onlineName.set(k,String(n))};
+    const seen=(k,v)=>{online.add(k);const m0=v?.metas?.at(-1),n=m0?.n;if(n)onlineName.set(k,String(n));onlineWorld.set(k,String(m0?.w||""))};
     if(m.event==="presence_state"){for(const k in m.payload)seen(k,m.payload[k])}
     if(m.event==="presence_diff"){for(const k in m.payload.leaves)online.delete(k);for(const k in m.payload.joins)seen(k,m.payload.joins[k])}};
   w.onclose=()=>{clearInterval(beat);online.clear();if(pws===w)pws=null};
 }
 setInterval(()=>{
   presOpen();
+  const inLobby=!$("ov").hidden&&$("ov").classList.contains("lobby"),intro=$("intro");
+  window.bwWorld?.(S&&!ghost&&!inLobby&&!(intro&&intro.offsetParent!==null)?wname:"");
+  drawPop();
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v23`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v24`;if(h.textContent!==t)h.textContent=t;
 },700);
 let peerBoxes=[];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -3281,7 +3302,7 @@ function applyXfers(){
 setInterval(applyXfers,400);
 function tradeFace(c,mine){
   if(!c)return;const skin=opt.skin,w=wings,r=riding,p=!mine&&peers.get(TR.id);
-  try{wings=false;riding=false;if(p&&/^#[0-9a-f]{6}$/i.test(p.a?.[14]))opt.skin=p.a[14];avatar(c)}finally{opt.skin=skin;wings=w;riding=r}
+  try{wings=false;riding=false;peerCow=false;if(p&&/^#[0-9a-f]{6}$/i.test(p.a?.[14]))opt.skin=p.a[14];avatar(c)}finally{opt.skin=skin;wings=w;riding=r}
 }
 function tradePanel(){
   if(!TR)return;
@@ -3407,6 +3428,7 @@ function drawPeers(now){
       try{if(red&&!wings)rbWing(now,dt)}finally{fx.rb.puff=rbPuff;fx.rb.pvy=pvy;[rbPuff,pvy,used2]=mineRb}
       if(wings){g.save();drawWings(now,dt);g.restore()}
       const red0=redT;redT=0;peerDraw=true;
+      peerCow=!!(Array.isArray(p.a)&&p.a[15]);
       try{voltAura(now,0);g.save();slipRider(now);g.restore();voltAura(now,1);drawGlove(dt);tractorSmoke(dt);if(Array.isArray(p.a)&&p.a[15])drawCow(now);drawEmoteFx(now)}
       finally{
         peerDraw=false;redT=red0;
@@ -3931,7 +3953,7 @@ function lockEdit(){
   const d={access:[...(lk.access||[])],pub:!!lk.pub};
   const box=(id,t)=>`<label><input type="checkbox" id="${id}" ${d[id]?"checked":""}> ${t}</label>`;
   const names=()=>d.access.join(", ")||"Saat ini hanya kamu yang punya akses.";
-  panel(`<h2><img alt="" src="${LOCKS[lk.kind||"L"].url}" width="28"> Edit ${nm}</h2><p>Daftar akses:</p><p id="al">${names()}</p><input id="an" placeholder="Nama pemain"><button id="ad">Add</button>${d.access.length?'<button id="cl">Hapus semua akses</button>':""}
+  panel(`<h2><img alt="" src="${lockLook(lk.kind).url}" width="28"> Edit ${nm}</h2><p>Daftar akses:</p><p id="al">${names()}</p><input id="an" placeholder="Nama pemain"><button id="ad">Add</button>${d.access.length?'<button id="cl">Hapus semua akses</button>':""}
   ${box("pub","Izinkan siapa saja membangun dan menghancurkan")}
   <button id="wkey">🔑 ${lk.key?"Simpan kembali World Key":"Ambil World Key (untuk trade world)"}</button>
   <div class="foot"><button id="m1">Cancel</button><button id="set">OK</button></div>`);
