@@ -205,12 +205,12 @@ setTimeout(window.bwDone,8000)})()</script>
 <div id="rail"><button id="r-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="20" rx="2" fill="#fff"/><path d="M7 7h11M7 12h11M7 17h11M5 7h.5M5 12h.5M5 17h.5" stroke="#2a8fd0" stroke-width="2"/></svg></button><button id="r-chat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M12 3c6 0 10 3 10 7.5S18 18 12 18l-6 4 1.5-5C4 15.500 2 13 2 10.500 2 6 6 3 12 3z" fill="#fff"/></svg></button><button id="r-emo" aria-label="Emote"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><circle cx="8.5" cy="9.500" r="1.8" fill="#2a8fd0"/><circle cx="15.500" cy="9.500" r="1.8" fill="#2a8fd0"/><path d="M7 14q5 5 10 0" fill="none" stroke="#2a8fd0" stroke-width="2"/></svg></button><button id="r-top" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><rect x="2" y="12" width="6.500" height="10" fill="#d8dee6"/><rect x="8.800" y="7" width="6.500" height="15" fill="#ffd21f"/><rect x="15.600" y="15" width="6.500" height="7" fill="#c8813c"/><g font-size="6" font-weight="700" fill="#222" text-anchor="middle"><text x="5" y="19">2</text><text x="12" y="15">1</text><text x="19" y="21">3</text></g></svg></button></div>
 <div id="news" hidden></div>
 <style>
-#trade{position:fixed;inset:0;z-index:2;pointer-events:none}
+#trade{position:fixed;inset:0;z-index:4;pointer-events:none}
 #trade[hidden]{display:none}
 #trade>*{pointer-events:auto;position:absolute}
 #trade button{margin:0;padding:0;font-family:Fredoka,system-ui,sans-serif}
-#trade .tside{top:56px;width:min(32%,260px);background:#14769ff2;border:3px solid #3fd0ff;border-radius:12px;box-shadow:0 0 0 2px #0b3f60;padding:5px 7px 2px;text-align:left;color:#fff}
-#trade .mine{left:90px}#trade .their{right:56px}
+#trade .tside{bottom:var(--tb,88px);width:min(32%,260px);background:#14769ff2;border:3px solid #3fd0ff;border-radius:12px;box-shadow:0 0 0 2px #0b3f60;padding:5px 7px 2px;text-align:left;color:#fff}
+#trade .mine{left:8px}#trade .their{right:8px}
 .tside header{display:flex;align-items:center;gap:8px;margin-bottom:4px}.tside header b{flex:1;overflow:hidden;white-space:nowrap;font-size:15px;text-shadow:1px 1px 0 #000}
 #trade .tside canvas{position:static;width:30px;height:30px;flex:none}
 #trade .tclose{width:28px;height:28px;flex:none;background:#0b8fd8;border:2px solid #7fe4ff;border-radius:6px;color:#fff}
@@ -219,8 +219,11 @@ setTimeout(window.bwDone,8000)})()</script>
 #trade .tslot img{width:72%;height:72%;object-fit:contain;image-rendering:pixelated}
 .tslot i{position:absolute;right:2px;bottom:0;font:700 12px Fredoka,sans-serif;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
 .tside footer{font:700 13px Fredoka,sans-serif;margin-top:2px;text-shadow:1px 1px 0 #000;color:#ffe436}.their footer{color:#6dff2e}
-#trade #ttx,#trade #tta{top:calc(56px + 46px + min(8vw,60px) + 16px);width:min(20%,150px);height:40px;border-radius:10px;border:3px solid #ffffff55;font:700 18px Fredoka,sans-serif;color:#fff;text-shadow:1px 2px 0 #0008}
-#trade #ttx{left:90px;background:#e3131b}#trade #tta{right:56px;background:#12a6ee}
+.tside footer{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 0}
+#trade #ttx,#trade #tta{height:30px;padding:0 10px;border-radius:8px;border:2px solid #ffffff77;font:700 14px Fredoka,sans-serif;color:#fff;text-shadow:1px 1px 0 #0008}
+#trade #ttx{background:#e3131b}#trade #tta{background:#12a6ee}
+.qrow{display:flex;gap:6px;align-items:center;justify-content:center}.qrow button{min-width:48px}
+#box .qrow input{width:90px}
 </style>
 <div id="trade" hidden></div><div id="ov" hidden><div id="box"></div></div>
 <script>try{for(const k of Object.keys(localStorage)){if(!k.startsWith("blockfarm1"))continue;const v=localStorage.getItem(k),n=v.replace(/@Fowl\b/g,"@Jax");if(n!==v)localStorage.setItem(k,n)}}catch(e){}</script>
@@ -1203,16 +1206,33 @@ function doorPanel(x,y){
   const d=doorData(x,y),vip=get(x,y)===VIP,own=doorOwner(d)===me;
   let body;
   if(!vip)body=own?`<button id="pub">Akses: ${d.pub?"Publik (semua boleh lewat)":"Hanya owner"}</button>`:`<div>${d.pub?"Pintu ini publik.":"Hanya owner yang bisa lewat."}</div>`;
-  else if(own)body=`<b>Permintaan masuk</b>${d.req.map(n=>`<div class="row">${n}<button data-ok="${n}">Acc</button><button data-no="${n}">Tolak</button></div>`).join("")||"<small>Belum ada.</small>"}<b>Sudah di-acc</b>${d.allow.map(n=>`<div class="row">${n}<button data-del="${n}">Cabut</button></div>`).join("")||"<small>Belum ada.</small>"}`;
+  else if(own)body=`<button id="vacc">🔑 Access</button><b>Permintaan masuk</b>${d.req.map(n=>`<div class="row">${esc(n)}<button data-ok="${esc(n)}">Acc</button><button data-no="${esc(n)}">Tolak</button></div>`).join("")||"<small>Belum ada.</small>"}<b>Sudah di-acc</b>${d.allow.map(n=>`<div class="row">${esc(n)}<button data-del="${esc(n)}">Cabut</button></div>`).join("")||"<small>Belum ada.</small>"}`;
   else body=d.allow.includes(me)?"<div>Kamu sudah di-acc.</div>":`<button id="ask">${d.req.includes(me)?"Menunggu acc owner":"Minta izin masuk"}</button>`;
   panel(`<h2>${I[get(x,y)][0]}</h2><small>Owner: ${doorOwner(d)}</small>${body}<button id="m1">Tutup</button>`);
   $("m1").onclick=close;
   const redo=()=>{save();doorPanel(x,y)};
+  if($("vacc"))$("vacc").onclick=()=>accessPanel(x,y);
   if($("pub")&&!vip&&own)$("pub").onclick=()=>{d.pub=!d.pub;redo()};
   if(vip&&!own&&!d.allow.includes(me))$("ask").onclick=()=>{if(!d.req.includes(me))d.req.push(me);redo()};
   $("box").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{d.req=d.req.filter(n=>n!==b.dataset.ok);d.allow.push(b.dataset.ok);redo()});
   $("box").querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>{d.req=d.req.filter(n=>n!==b.dataset.no);redo()});
   $("box").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{d.allow=d.allow.filter(n=>n!==b.dataset.del);redo()});
+}
+// daftar semua pemain yang sedang ada di world, pilih untuk memberi / mencabut akses
+function accessPanel(x,y){
+  const names=()=>[...new Set([...peers.values()].map(p=>"@"+String(p.n).replace(/^@/,"")))].filter(n=>n.toLowerCase()!==me.toLowerCase()).sort();
+  const d=doorData(x,y),list=names(),shown=list.join();
+  panel(`<h2>Access VIP Door</h2><small>Pemain di world ini: ${list.length}</small>${list.map(n=>`<div class="row"><b style="flex:1;text-align:left">${esc(n)}</b><button data-acc="${esc(n)}">${d.allow.includes(n)?"✔ Cabut":"Beri access"}</button></div>`).join("")||"<div id=\"vempty\">Belum ada pemain lain di world.</div>"}<button id="vback">Kembali</button>`);
+  const mark=document.createElement("i");mark.id="vlist";mark.hidden=true;$("box").append(mark);
+  $("vback").onclick=()=>doorPanel(x,y);
+  $("box").querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{
+    const n=b.dataset.acc,cur=doorData(x,y);
+    if(get(x,y)!==VIP||doorOwner(cur)!==me)return close();
+    if(cur.allow.includes(n))cur.allow=cur.allow.filter(a=>a!==n);else{cur.allow.push(n);cur.req=cur.req.filter(a=>a!==n)}
+    save();accessPanel(x,y);
+  });
+  // segarkan daftar kalau ada pemain masuk / keluar
+  const t=setInterval(()=>{if(!mark.isConnected||$("ov").hidden)return clearInterval(t);if(names().join()!==shown){clearInterval(t);accessPanel(x,y)}},1000);
 }
 // ---- BlockScan: isi semua world ----
 function scanPanel(sc){
@@ -1954,7 +1974,7 @@ const loadImg=(src,cb)=>{const im=new Image();if(cb)im.onload=()=>cb(im);im.src=
 {const q=gloveImg.getContext("2d");q.translate(32,32);q.scale(.47,.47);pixGlove(q)}
 // efek pukulan: petir kuning menyambar (khas Growvia)
 let pfx=[],holdT=0,pend=null,zapBurst=null;
-const CHARGE=.6;
+const CHARGE=.6,TAP=.3;let tapQ=false;
 function punchFx(x,y){pfx.push({x:(x+.5)*T,y:(y+.5)*T,t:.3,big:holdT>=CHARGE,glove});punchT=.2;face=(x+.5)*T<S.x?-1:1;sfx("hit")}
 function bolt(x1,y1,x2,y2,w,jit){
   const n=7,pts=[[x1,y1]];
@@ -2004,10 +2024,10 @@ function punch(x,y){
   for(let i=2;i>=0;i--){
     const bx=x+dx*i,by=y+dy*i,k=bx+","+by;
     if(i&&((S.lock&&bx===S.lock.x&&by===S.lock.y)||lockAt(bx,by)))continue;
-    if(Math.max(Math.abs(bx-Math.floor(S.x/T)),Math.abs(by-Math.floor(S.y/T)))>3)continue;far=i>0;hit=k;hits=(dmg[k]||0)+(holdT>=CHARGE?999:0);const had=get(bx,by)||S.trees[k];act(bx,by);dmg[k]=hit===k?hits:0;far=false;
+    if(Math.max(Math.abs(bx-Math.floor(S.x/T)),Math.abs(by-Math.floor(S.y/T)))>3)continue;far=i>0;hit=k;hits=dmg[k]||0;const had=get(bx,by)||S.trees[k];act(bx,by);dmg[k]=hit===k?hits:0;far=false;
     if(had&&!get(bx,by)&&!S.trees[k])zaps.push({x:(bx+.5)*T,y:(by+.5)*T,t:.32});
   }
-  face=(x+.5)*T<S.x?-1:1;punchT=.2;shot={x:(x+.5)*T,y:(y+.5)*T,dx,dy,t:.2,big:holdT>=CHARGE};
+  face=(x+.5)*T<S.x?-1:1;punchT=.2;shot={x:(x+.5)*T,y:(y+.5)*T,dx,dy,t:.2,big:false};
 }
 function drawGlove(dt){
   if(!glove)return;
@@ -2214,13 +2234,16 @@ function frame(now){
   let cx=Math.max(0,Math.min(W*T-w,S.x-w/2)),cy=S.y-h*Math.max(.22,.58-drawer/ch*.6);
   if(exitFx){cx+=((exitFx.x+.5)*T-w/2-cx)*ek;cy+=((exitFx.y+.5)*T-h/2-cy)*ek}
   cool-=dt;
-  if(busyFx()){}else if(glove&&!sel&&keys.punch)pend={btn:1};else if(keys.punch&&cool<=0){punchFront();cool=.22}
+  if(busyFx()){tapQ=false}else if(glove&&!sel&&(keys.punch||tapQ))pend={btn:1};else if((keys.punch||tapQ)&&cool<=0){punchFront();cool=.22}
+  tapQ=false;
   let tx,ty;
-  if(aim){tx=Math.floor((aim.x/z+cx)/T);ty=Math.floor((aim.y/z+cy)/T);if(aim.used){}else if(glove&&!sel)pend={x:tx,y:ty};else if(cool<=0){const tap=aim;if(sel)tap.used=true;punch(tx,ty);cool=.22}}
+  if(aim){aim.seen=true;tx=Math.floor((aim.x/z+cx)/T);ty=Math.floor((aim.y/z+cy)/T);if(aim.place){if(sel===aim.place)holdPlace(tx,ty)}else if(aim.used){}else if(glove&&!sel)pend={x:tx,y:ty};else if(cool<=0){const tap=aim;if(sel){tap.used=true;if(isPlaceable(sel)){tap.place=sel;tap.lx=tx;tap.ly=ty}}punch(tx,ty);cool=.22}if(aim&&aim.up)aim=null}
   if(pend&&!keys.punch&&!aim){
     const q=pend;pend=null;
-    if(q.btn){const k=sel;sel="";punchFront();sel=k}else punch(q.x,q.y);
-    zapBurst={t:.22,big:holdT>=CHARGE};cool=.22;
+    // SUPER VOLT FIST: ketuk = memukul, ditahan = hanya mengeluarkan energi
+    if(holdT<=TAP){if(q.btn){const k=sel;sel="";punchFront();sel=k}else punch(q.x,q.y);cool=.1}
+    else{punchT=.2;sfx("hit");cool=.22}
+    zapBurst={t:.22,big:holdT>=CHARGE};
   }
   g.setTransform(PX,0,0,PX,0,0);g.imageSmoothingEnabled=false;sky(w,h,cx,cy,now);g.translate(-Math.round(cx*PX)/PX,-Math.round(cy*PX)/PX);
   for(let y=Math.floor(cy/T);y<=(cy+h)/T;y++)for(let x=Math.floor(cx/T);x<=(cx+w)/T;x++){
@@ -2315,7 +2338,7 @@ function frame(now){
 }
 for(const id of ["left","right","jump","down","punch"]){
   const b=$(id);
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[id]=true};
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[id]=true;if(id==="punch")tapQ=true};
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[id]=false;
 }
 $("run").onclick=()=>{run=!run;$("run").className=run?"on":""};
@@ -2325,7 +2348,28 @@ $("glove").className=glove?"on":"";
 $("glove").onclick=()=>{if(SHOWN.G)return say("SUPER VOLT FIST sedang dipajang.");glove=!glove;$("glove").className=glove?"on":"";try{localStorage.setItem("blockfarm1_glove",glove?"1":"0")}catch(e){}say(glove?"SUPER VOLT FIST dipakai: pukul 3 blok sekaligus.":"Sarung dilepas.")};
 $("wing").className=wings?"on":"";
 $("wing").onclick=()=>{if(SHOWN.Y)return say("Wing Ice Cube sedang dipajang.");wings=!wings;$("wing").className=wings?"on":"";try{localStorage.setItem("blockfarm1_wing",wings?"1":"0")}catch(e){}say(wings?"Wing Ice Cube dipakai: ketuk Lompat dua kali.":"Wing Ice Cube dilepas.")};
-const point=e=>aim={x:e.offsetX,y:e.offsetY,id:e.pointerId,used:!!(aim&&aim.id===e.pointerId&&aim.used)};
+const point=e=>aim=aim&&aim.id===e.pointerId?Object.assign(aim,{x:e.offsetX,y:e.offsetY}):{x:e.offsetX,y:e.offsetY,id:e.pointerId,used:false};
+const isPlaceable=k=>k==="R"||k[0]==="b"||k[0]==="s";
+// hanya petak kosong yang diisi saat ditahan (tidak splice / membuka pintu tanpa sengaja)
+function canDrop(x,y){
+  const k=x+","+y;
+  if(x<0||y<0||x>=W||y>=H||get(x,y)||S.trees[k]||machineAt(x,y)||wmAt(x,y)||(x===DX&&y===DY)||(S.lock&&x===S.lock.x&&y===S.lock.y)||(S.scans||[]).some(c=>c.x===x&&c.y===y))return false;
+  if(Math.max(Math.abs(x-Math.floor(S.x/T)),Math.abs(y-Math.floor(S.y/T)))>4)return false;
+  if(sel===("b"+CAVE))return !hasCave(x,y);
+  if(sel[0]==="s")return !!get(x,y+1);
+  if(sel[0]==="b"&&!NOSOLID.has(+sel.slice(1))&&x*T<S.x+11&&(x+1)*T>S.x-11&&y*T<S.y+15&&(y+1)*T>S.y-15)return false;
+  return true;
+}
+// isi semua petak yang dilewati jari sejak frame sebelumnya, jadi tidak ada yang terlewat saat lari
+function holdPlace(x,y){
+  const a=aim,n=Math.max(Math.abs(x-a.lx),Math.abs(y-a.ly),1),x0=a.lx,y0=a.ly;
+  a.lx=x;a.ly=y;
+  for(let i=1;i<=n;i++){
+    const bx=Math.round(x0+(x-x0)*i/n),by=Math.round(y0+(y-y0)*i/n);
+    if(sel!==a.place||aim!==a)return;
+    if(canDrop(bx,by))act(bx,by);
+  }
+}
 // satu jari: aksi, dua jari: cubit untuk zoom
 const touches=new Map();let pinch=0;
 const spreadOf=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
@@ -2334,9 +2378,9 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,{
   const pb=portalBubble;if(pb){const px=e.offsetX/opt.zoom+lastCam.cx,py=e.offsetY/opt.zoom+lastCam.cy;if(px>=pb.x&&px<=pb.x+pb.w&&py>=pb.y&&py<=pb.y+pb.h){aim=null;return enterPortal(pb.o)}}
   if(sel==="W"){const qx=e.offsetX/opt.zoom+lastCam.cx,qy=e.offsetY/opt.zoom+lastCam.cy,h=peerBoxes.find(b=>qx>=b.x&&qx<=b.x+26&&qy>=b.y&&qy<=b.y+26);if(h){aim=null;return playerMenu(h.id)}}
   if(wrenchBox){const wx=e.offsetX/opt.zoom+lastCam.cx,wy=e.offsetY/opt.zoom+lastCam.cy;if(wx>=wrenchBox.x&&wx<=wrenchBox.x+16&&wy>=wrenchBox.y&&wy<=wrenchBox.y+16){aim=null;return profile()}}
-  point(e);cool=0}else{aim=null;pend=null;pinch=touches.size===2?spreadOf():0}};
+  aim=null;point(e);cool=0}else{aim=null;pend=null;pinch=touches.size===2?spreadOf():0}};
 cv.onpointermove=e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.offsetX,y:e.offsetY});if(touches.size===2&&pinch){const d=spreadOf();setZoom(opt.zoom*d/pinch);pinch=d}else if(aim&&aim.id===e.pointerId)point(e)};
-cv.onpointerup=cv.onpointercancel=e=>{touches.delete(e.pointerId);pinch=0;if(aim&&aim.id===e.pointerId)aim=null};
+cv.onpointerup=cv.onpointercancel=e=>{touches.delete(e.pointerId);pinch=0;if(aim&&aim.id===e.pointerId){if(e.type==="pointerup"&&!aim.seen)aim.up=true;else aim=null}};
 cv.onwheel=e=>{e.preventDefault();setZoom(opt.zoom*(e.deltaY<0?1.1:.9))};
 let opt={zoom:1,snow:true,mount:true,sound:true,skin:"#f8c9a0",...read(KEY+"_opt")};
 if(opt.skin==="#b8485c")opt.skin="#e94756";
@@ -2367,8 +2411,8 @@ $("top").onpointercancel=()=>topGrab=null;
 let drawer=0,grab=null;
 favs=read(KEY+"_fav")||[];
 function setDrawer(v){
-  drawer=Math.max(0,Math.min(cv.clientHeight-130,v));
-  $("drawer").style.height=drawer+"px";$("inv").className=drawer>0?"open":"";$("bag").className=drawer>0?"on":"";
+  drawer=Math.max(0,Math.min(cv.clientHeight-($("trade").hidden?130:Math.max(190,tradeRoom()+110)),v));
+  $("drawer").style.height=drawer+"px";$("inv").className=drawer>0?"open":"";$("bag").className=drawer>0?"on":"";tradeFit();
 }
 $("bag").onclick=()=>setDrawer(drawer?0:250);
 $("grip").onpointerdown=e=>{$("grip").setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,h:drawer,moved:false}};
@@ -3084,7 +3128,7 @@ setInterval(()=>{
   if($("ov").hidden||!$("ov").classList.contains("lobby"))return;
   let h=document.getElementById("wgo");
   if(!h){h=document.createElement("div");h.id="wgo";h.style.cssText="background:#1f6280;border:2px solid #9fd0e0;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#fff;font-weight:700;text-align:left";$("box").prepend(h)}
-  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v17`;if(h.textContent!==t)h.textContent=t;
+  const t=`Where would you like to go? (${Math.max(1,online.size).toLocaleString("en-US")} online) · v18`;if(h.textContent!==t)h.textContent=t;
 },700);
 let peerBoxes=[];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -3116,17 +3160,45 @@ const isKey=k=>typeof k==="string"&&k.startsWith("WK_");
 const myKey=()=>S&&S.lock&&S.lock.key&&S.lock.owner===me?"WK_"+wname:"";
 const KEYURL="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g fill="none" stroke="#6b3a00" stroke-width="8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M15 15l12 12M22 22l4-4M26 26l3-3"/></g><g fill="none" stroke="#ffd91c" stroke-width="4" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M15 15l12 12M22 22l4-4M26 26l3-3"/></g></svg>');
 const hideTrade=()=>{$("trade").hidden=true;$("trade").innerHTML=""};
-function tradeCancel(msg){if(!TR)return;tsend({a:"x"});if(TR.conf){window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});close()}TR=null;hideTrade();say(msg||"Trade dibatalkan.")}
+let askTid="",askAt=0;
+const closeTradeBox=()=>{if($("td")||$("qn"))close()};
+function tradeCancel(msg){if(!TR)return;tsend({a:"x"});if(TR.conf)window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});closeTradeBox();TR=null;hideTrade();say(msg||"Trade dibatalkan.")}
 function cleanOffer(o){
   return Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>isKey(k)?n===1&&k==="WK_"+wname&&!!S.lock&&giftUser(S.lock.owner)===TR.u&&giftUser(TR.m)===TR.u:okItem(k)&&Number.isInteger(n)&&n>0&&n<=1000).slice(0,4));
 }
 const canGive=(k,n)=>isKey(k)?k===myKey()&&!!TR.m:S.inv[k]>=n;
 function offerAdd(k){
   if(!TR.mine[k]&&Object.keys(TR.mine).length>=4)return say("Maksimal 4 jenis item.");
-  const n=(TR.mine[k]||0)+1;
-  if(!canGive(k,n))return say(isKey(k)?(TR.m?"World Key sudah ditawarkan.":"Pemain itu perlu memperbarui gamenya."):"Semua "+nameOf(k)+" sudah ditawarkan.");
-  if(isKey(k)&&TR.mine[k])return say("World Key sudah ditawarkan.");
-  TR.mine[k]=n;say("Ditawarkan: "+n+" "+nameOf(k));tradeChanged();
+  if(isKey(k)){
+    if(TR.mine[k])return qtyPanel(k);
+    if(!canGive(k,1))return say("Pemain itu perlu memperbarui gamenya.");
+    TR.mine[k]=1;say("Ditawarkan: "+nameOf(k));return tradeChanged();
+  }
+  qtyPanel(k);
+}
+// pilih jumlah item yang ditawarkan
+function qtyPanel(k){
+  const tid=TR.tid,max=isKey(k)?1:Math.min(1000,S.inv[k]||0),cur=TR.mine[k]||0;
+  if(max<1)return say("Item tidak cukup.");
+  panel(`<h2>${esc(nameOf(k))}</h2><small>Punya: ${max}. Mau kasih berapa?</small><div class="qrow"><button id="qm">−</button><input id="qn" type="number" inputmode="numeric" min="1" max="${max}" value="${cur||1}"><button id="qp">+</button></div><div class="qrow">${[10,50,200].filter(n=>n<max).map(n=>`<button data-q="${n}">${n}</button>`).join("")}<button data-q="${max}">Semua</button></div><button id="qok">Tawarkan</button>${cur?'<button id="qdel">Hapus dari tawaran</button>':""}<button id="m1">Batal</button>`);
+  const inp=$("qn"),fix=v=>inp.value=Math.max(1,Math.min(max,Math.floor(+v)||1)),same=()=>TR&&TR.tid===tid;
+  inp.onkeydown=e=>e.stopPropagation();inp.onchange=()=>fix(inp.value);
+  $("qm").onclick=()=>fix(+inp.value-1);$("qp").onclick=()=>fix(+inp.value+1);
+  $("box").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>fix(b.dataset.q));
+  $("qok").onclick=()=>{const n=+fix(inp.value);close();if(!same()||!canGive(k,n))return;TR.mine[k]=n;say("Ditawarkan: "+n+" "+nameOf(k));tradeChanged()};
+  if(cur)$("qdel").onclick=()=>{close();if(!same())return;delete TR.mine[k];tradeChanged()};
+  $("m1").onclick=close;
+}
+// posisi kotak trade: di atas tombol, ikut naik saat tas ditarik
+function tradeRoom(){
+  const h=Math.max(0,...[...$("trade").querySelectorAll(".tside")].map(e=>e.offsetHeight));
+  return h||130;
+}
+function tradeFit(){
+  const box=$("trade");if(box.hidden)return;
+  const high=document.body.clientHeight,inv=$("inv"),open=inv.classList.contains("open");
+  const want=open?inv.offsetHeight+30:88;
+  box.style.setProperty("--tb",Math.max(8,Math.min(want,high-tradeRoom()-4))+"px");
 }
 function tradeChanged(){if(TR.conf){window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});TR.conf=false;close()}TR.myOk=TR.theirOk=false;tsend({a:"offer",o:TR.mine});tradePanel()}
 // selama trade, ketuk item di tas asli untuk menawarkannya
@@ -3160,15 +3232,15 @@ function tradePanel(){
   if(!TR)return;
   TR.w||=wname;
   const offer=(o,mine)=>{const e=Object.entries(o);return[0,1,2,3].map(i=>e[i]?`<button class="tslot" ${mine?`data-off="${e[i][0]}"`:""} aria-label="${esc(nameOf(e[i][0]))}"><img src="${thumb(e[i][0])}" alt=""><i>${e[i][1]}</i></button>`:`<button class="tslot" aria-label="Kosong"></button>`).join("")};
-  const side=(mine)=>`<section class="tside ${mine?"mine":"their"}"><header><canvas id="${mine?"tfa":"tfb"}" width="64" height="64"></canvas><b>${esc(mine?bare(nick||me):TR.n)}</b><button class="tclose" aria-label="Tutup">✖</button></header><div class="trow">${offer(mine?TR.mine:TR.their,mine)}</div><footer>${mine?"Your Offer:":"Their Offer:"+(TR.theirOk?" ✔":"")}</footer></section>`;
+  const side=(mine)=>`<section class="tside ${mine?"mine":"their"}"><header><canvas id="${mine?"tfa":"tfb"}" width="64" height="64"></canvas><b>${esc(mine?bare(nick||me):TR.n)}</b><button class="tclose" aria-label="Tutup">✖</button></header><div class="trow">${offer(mine?TR.mine:TR.their,mine)}</div><footer>${mine?`<span>Your Offer:</span><button id="ttx">Cancel</button>`:`<span>Their Offer:${TR.theirOk?" ✔":""}</span><button id="tta">${TR.myOk&&!TR.conf?"Menunggu...":"Accept"}</button>`}</footer></section>`;
   const box=$("trade");
-  box.innerHTML=`${side(true)}${side(false)}<button id="ttx">Cancel</button><button id="tta">${TR.myOk&&!TR.conf?"Menunggu...":"Accept"}</button>`;
-  box.hidden=false;
-  tradeFace($("tfa"),true);tradeFace($("tfb"),false);
-  box.querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>{if(TR.mine[b.dataset.off]){delete TR.mine[b.dataset.off];tradeChanged()}});
+  box.innerHTML=side(true)+side(false);
+  box.hidden=false;if(drawer)setDrawer(drawer);else tradeFit();
+  box.querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>{if(TR.mine[b.dataset.off])qtyPanel(b.dataset.off)});
   box.querySelectorAll(".tclose").forEach(b=>b.onclick=()=>tradeCancel());
   $("ttx").onclick=()=>tradeCancel();
   $("tta").onclick=()=>{if(TR.conf)return confirmPanel();if(!Object.keys(TR.mine).length&&!Object.keys(TR.their).length)return say("Tawaran masih kosong.");TR.myOk=true;tsend({a:"ok",give:sig(TR.mine),get:sig(TR.their)});if(TR.theirOk){confirmPanel();tradePanel()}else tradePanel()};
+  try{tradeFace($("tfa"),true);tradeFace($("tfb"),false)}catch(e){}
 }
 function confirmPanel(){
   TR.conf=true;
@@ -3177,12 +3249,13 @@ function confirmPanel(){
   $("td").onclick=tradeCommit;
 }
 // ---- trade aman: item ditahan dulu, server yang memutuskan sah atau batal ----
+const doneTids=new Set();
 const holdKey=()=>"bw_hold_"+String(me).toLowerCase();
 const holds=()=>{try{return JSON.parse(localStorage.getItem(holdKey()))||{}}catch(e){return{}}};
 const setHold=(id,v)=>{const h=holds();if(v)h[id]=v;else delete h[id];localStorage.setItem(holdKey(),JSON.stringify(h))};
 function settle(id,st){
   const h=holds()[id];if(!h||(st!=="done"&&st!=="cancel"))return;
-  setHold(id);for(const[k,n]of Object.entries(st==="done"?h.get:h.give))if(!isKey(k))add(k,n);if(st==="done"&&h.keys?.length){setXfers([...xfers(),...h.keys]);applyXfers()}save();
+  setHold(id);if(st==="done")doneTids.add(id);else if(h.to)window.bwNet?.({k:"tr",to:h.to,tid:id,a:"x"});for(const[k,n]of Object.entries(st==="done"?h.get:h.give))if(!isKey(k))add(k,n);if(st==="done"&&h.keys?.length){setXfers([...xfers(),...h.keys]);applyXfers()}save();
   if(st==="done"){say("Trade berhasil!");announce("Trade","Trade dengan "+h.n+" berhasil","#6f3")}else say("Trade batal, item dikembalikan.");
 }
 async function tradeCommit(){
@@ -3190,7 +3263,7 @@ async function tradeCommit(){
   if(!window.bwRpc||!t.u)return tradeCancel("Login dulu untuk trade.");
   if(!Object.entries(t.mine).every(([k,n])=>canGive(k,n)))return tradeCancel("Item tidak cukup, trade dibatalkan.");
   const keys=[...Object.keys(t.mine).filter(isKey).map(k=>({w:k.slice(3),from:me,to:t.m})),...Object.keys(t.their).filter(isKey).map(k=>({w:k.slice(3),from:t.m,to:me}))];
-  setHold(t.tid,{give:t.mine,get:t.their,n:t.n,at:Date.now(),keys});
+  setHold(t.tid,{give:t.mine,get:t.their,n:t.n,to:t.id,at:Date.now(),keys});
   for(const[k,n]of Object.entries(t.mine))if(!isKey(k))add(k,-n);save();
   TR=null;close();hideTrade();say("Menunggu konfirmasi "+t.n+"...");
   try{const st=await window.bwRpc("bw_trade_confirm",{p_id:t.tid,p_peer:t.u,p_give:t.mine,p_get:t.their});settle(t.tid,st);window.bwNet?.({k:"tr",to:t.id,tid:t.tid,a:"do"})}
@@ -3212,21 +3285,30 @@ function onNet(v){
   if(v.k==="pm"){if(!isIgnored(v.from))announce("Pesan dari "+bare(v.from),String(v.msg).slice(0,100),"#7df4ff");return}
   if(v.k!=="tr")return;
   if(v.a==="ask"){
-    if(TR||isIgnored(v.from))return window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});
+    if(TR||askTid&&$("ty")&&!$("ov").hidden||isIgnored(v.from))return window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});
+    askTid=v.tid;askAt=Date.now();
     const n=bare(v.from);panel(`<h2>${esc(n)} mengajak trade</h2><button id="ty">Terima</button> <button id="tn">Tolak</button>`);
-    $("ty").onclick=()=>{TR={id:v.src,n,u:String(v.u||""),m:String(v.m||""),tid:v.tid,mine:{},their:{}};tsend({a:"yes",u:giftUser(me),m:me});close();tradePanel()};
-    $("tn").onclick=()=>{window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});close()};return;
+    $("ty").onclick=()=>{askTid="";TR={id:v.src,n,u:String(v.u||""),m:String(v.m||""),tid:v.tid,mine:{},their:{}};tsend({a:"yes",u:giftUser(me),m:me});close();tradePanel()};
+    $("tn").onclick=()=>{askTid="";window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});close()};return;
   }
   if(v.a==="do")tradePoll();
-  if(!TR||v.tid!==TR.tid||v.src!==TR.id)return;
+  if(v.a==="x"&&v.tid===askTid){askTid="";if($("ty"))close();say("Ajakan trade dibatalkan.")}
+  if(!TR||v.tid!==TR.tid||v.src!==TR.id){
+    // pasangan masih membuka trade yang sudah tidak ada di sini: suruh tutup (kecuali trade yang sedang diproses server)
+    if((v.a==="ping"||v.a==="offer"||v.a==="ok"||v.a==="yes")&&!holds()[v.tid]&&!doneTids.has(v.tid))window.bwNet({k:"tr",to:v.src,tid:v.tid,a:"x"});
+    return;
+  }
   if(v.a==="yes"){TR.u=String(v.u||"");TR.m=String(v.m||"");TR.wait=false;tradePanel()}
-  else if(v.a==="x"){if(TR.conf)close();TR=null;hideTrade();say("Trade dibatalkan.")}
+  else if(v.a==="x"){closeTradeBox();TR=null;hideTrade();say("Trade dibatalkan.")}
   else if(v.a==="offer"){TR.their=cleanOffer(v.o);if(TR.conf){window.bwRpc?.("bw_trade_status",{p_id:TR.tid,p_cancel:true}).catch(()=>{});close()}TR.myOk=TR.theirOk=false;TR.conf=false;tradePanel()}
   else if(v.a==="ok"){if(v.give!==sig(TR.their)||v.get!==sig(TR.mine))return;TR.theirOk=true;if(TR.myOk)confirmPanel();tradePanel()}
 }
 setInterval(()=>{
+  if(askTid&&Date.now()-askAt>30000){if($("ty"))close();askTid=""}
   if(!TR){if(!$("trade").hidden)hideTrade();return}
-  if(TR.wait)return;
+  if(TR.wait){TR.asked||=Date.now();if(Date.now()-TR.asked>30000)tradeCancel("Ajakan trade tidak dijawab.");return}
+  if(Date.now()-(TR.ping||0)>2000){TR.ping=Date.now();tsend({a:"ping"})}
+  tradeFit();
   if(peers.has(TR.id))TR.seen=Date.now();
   if(TR.w!==wname||(!$("ov").hidden&&$("ov").classList.contains("lobby"))||Date.now()-(TR.seen||=Date.now())>6000)tradeCancel();
 },500);
@@ -3849,7 +3931,7 @@ function gachaPanel(won){if(gachaHeld())return say("Mystery Gacha sedang disimpa
   let last="";
   const prizes=GACHA.map(p=>{const[c,col,,k,q]=p,pc=gaPct(p);const h=c!==last?`<b style="color:${col};text-align:left;font-size:11px">◆ ${last=c}</b>`:"";return h+`<div class="grow" style="border-color:${col};color:${col}">${gImg(k)}<span>${nameOf(gKey(k))}${q>1?" x"+q:""}<br>${pc}%</span></div>`}).join("");
   panel(`<div class="gw"><div class="ghead">MYSTERY GACHA <span id="gboost" data-m="${boostNow()}">${boostTxt()}</span><button id="m1" aria-label="Tutup">✖</button></div><div class="gcols">
-  <div class="gcol"><div class="gleg">LEGENDARY<img alt="" src="${thumb("G")}">SUPER VOLT FIST</div><div class="gbox"><b>SUPER VOLT FIST (Legendary)</b><br>Sekali pukul mengenai 3 blok sebaris. Item tangan: dapatkan dari gacha, lalu pakai dari tas.</div><b style="font-size:10px">BAYAR DENGAN 💎 GEMS</b><div style="margin-top:6px;padding:10px 6px;border:3px solid #6ec6ff;border-radius:10px;background:rgba(40,150,255,.38);color:#fff;font-weight:700;text-align:center;text-shadow:1px 1px 0 #00264d">NEXT EVENT</div></div>
+  <div class="gcol"><div class="gleg">LEGENDARY<img alt="" src="${thumb("G")}">SUPER VOLT FIST</div><div class="gbox"><b>SUPER VOLT FIST (Legendary)</b><br>Ketuk untuk memukul 3 blok sebaris; ditahan hanya mengeluarkan energi. Item tangan: dapatkan dari gacha, lalu pakai dari tas.</div><b style="font-size:10px">BAYAR DENGAN 💎 GEMS</b><div style="margin-top:6px;padding:10px 6px;border:3px solid #6ec6ff;border-radius:10px;background:rgba(40,150,255,.38);color:#fff;font-weight:700;text-align:center;text-shadow:1px 1px 0 #00264d">NEXT EVENT</div></div>
   <div class="gcol"><div class="gstage"><img class="gsil" alt=""><span class="gq">?</span></div><small id="gmsg">Hadiahmu akan muncul di sini</small><small>Kamu punya ${gems.toLocaleString("id-ID")} gems</small><div class="gbtns"><button id="g1">PUTAR x1<small>10.000 gems</small></button><button id="g5">PUTAR x6<small>55.000 gems</small></button></div></div>
   <div class="gcol gbox"><b style="text-align:center;font-size:12px">DAFTAR HADIAH</b>${prizes}</div></div></div>`);
   $("ov").className="gc";
@@ -3859,7 +3941,7 @@ function gachaPanel(won){if(gachaHeld())return say("Mystery Gacha sedang disimpa
   const leg=$("box").querySelector(".gleg"),info=leg.nextElementSibling,rare=GACHA.filter(p=>p[0]==="EPIC"||p[0]==="LEGENDARY").reverse();
   let n=0;const feature=()=>{const[tier,col,pc,k]=rare[n++%rare.length],key=gKey(k),nama=nameOf(key),img=document.createElement("img"),b=document.createElement("b");
     img.alt="";img.src=thumb(key);img.style.objectFit="contain";leg.replaceChildren(tier,img,nama);
-    b.textContent=`${nama} (${tier})`;b.style.color=col;info.replaceChildren(b,document.createElement("br"),k==="G"?"Sekali pukul mengenai 3 blok sebaris. Item tangan: pakai dari tas.":`Peluang ${gaPct(GACHA.find(p=>p[3]===k))}% dari Mystery Gacha.`)};
+    b.textContent=`${nama} (${tier})`;b.style.color=col;info.replaceChildren(b,document.createElement("br"),k==="G"?"Ketuk untuk memukul 3 blok sebaris; ditahan hanya mengeluarkan energi. Item tangan: pakai dari tas.":`Peluang ${gaPct(GACHA.find(p=>p[3]===k))}% dari Mystery Gacha.`)};
   feature();const fT=setInterval(()=>leg.isConnected?feature():clearInterval(fT),2000);
   const btns=[$("g1"),$("g5")];
   $("g1").onclick=()=>spin(1,10000);$("g5").onclick=()=>spin(6,55000);
@@ -4572,6 +4654,9 @@ R.push([GRS,FLW,FGR]);
 R.push([nid("Rune Stone"),WHL,AST]);
 const skin=(id,src,done)=>{if(id<0)return;const im=new Image();im.onload=()=>{const c=cnv(64);c.getContext("2d").drawImage(im,0,0,64,64);TEX[id]=c;URLS[id]=c.toDataURL();SEEDS[id]=seedURL(c);FLAT.add(id);barSig="";done&&done(im)};im.src=src};
 let wheelImg=null;
+// waktu tumbuh dipercepat untuk semua pohon rarity 70 ke bawah (ubah GROW_CUT untuk menyetel)
+const GROW_CUT=4;
+for(const it of I)if(it&&!(it[4]>70)&&it[3]>0)it[3]=Math.max(15,Math.round(it[3]/GROW_CUT));
 addEventListener("load",()=>setTimeout(()=>{
   skin(GRS,UPD.grass);skin(FGR,UPD.fgrass);skin(BRK,UPD.brick);skin(SGN,UPD.sign);skin(CLD,UPD.cloud);skin(WHL,UPD.wheel,im=>wheelImg=im);
   for(const[k,id,src]of[["PTL",PTLB,UPD.portal]]){EXTRA[k].url=src;EXTRA[k].img.src=src;skin(id,src)}
