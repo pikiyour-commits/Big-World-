@@ -2117,7 +2117,24 @@ function punch(x,y){
   }
   face=(x+.5)*T<S.x?-1:1;punchT=.2;shot={x:(x+.5)*T,y:(y+.5)*T,dx,dy,t:.2,big:false};
 }
+// kotak bantu pasang block: 3 petak ke depan dan 3 petak ke atas
+function drawPlaceGrid(){
+  if(!sel||sel==="W"||!isPlaceable(sel)||death>0)return;
+  const px=Math.floor(S.x/T),py=Math.floor(S.y/T),glow=.55+.2*Math.sin(performance.now()/300);
+  g.save();g.lineWidth=1.5;g.lineCap="round";
+  for(let i=0;i<=3;i++)for(let j=0;j<=3;j++){
+    if(!i&&!j)continue;
+    const x=px+i*face,y=py-j;if(x<0||x>=W||y<0||get(x,y))continue;
+    const ax=x*T+3,ay=y*T+3,w=T-6,c=7;
+    g.fillStyle="rgba(79,224,192,.13)";g.fillRect(ax,ay,w,w);
+    g.strokeStyle=`rgba(232,255,249,${glow})`;g.beginPath();
+    for(const[cx,cy,dx,dy]of[[ax,ay,1,1],[ax+w,ay,-1,1],[ax,ay+w,1,-1],[ax+w,ay+w,-1,-1]]){g.moveTo(cx+dx*c,cy);g.lineTo(cx,cy);g.lineTo(cx,cy+dy*c)}
+    g.stroke();
+  }
+  g.restore();
+}
 function drawGlove(dt){
+  if(!peerDraw)drawPlaceGrid();
   if(!peerDraw){g.fillStyle="rgba(8,12,40,.45)";g.fillRect(0,-T*4,W*T,T*4);g.fillStyle="#ffd24a";for(let x=0;x<W*T;x+=20)g.fillRect(x,-3,12,3)}
   if(!glove)return;
   // percikan petir di blok yang hancur, bentuknya berubah tiap frame agar berkedip
