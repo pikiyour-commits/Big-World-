@@ -1558,7 +1558,13 @@ function setOwn(k,v){ownMem[k]=v;try{localStorage.setItem("blockfarm1_own_"+k,v)
 const copies=k=>k==="G"||k==="T"||k==="U"?own(k):k==="Y"?1+own(k):1;
 const have=k=>ACC.includes(k)?Math.max(0,left(k)):S.inv[k]||0;
 const left=k=>copies(k)-(DISP[k]?.length||0);
-function syncShown(){for(const k of ACC){if(DISP[k]?.length&&left(k)<=0)SHOWN[k]=DISP[k][0];else delete SHOWN[k]}saveShown();write("blockfarm1_disp",DISP)}
+function rescueAcc(){
+  if(typeof S==="undefined"||!S||!S.inv)return;
+  const over=reserve();let ubah=false;
+  for(const k of ACC){const n=(S.inv[k]||0)+(over[k]||0);if(n>0){setOwn(k,own(k)+n);delete S.inv[k];delete over[k];ubah=true}}
+  if(ubah){write(KEY+"_over",over);save()}
+}
+function syncShown(){rescueAcc();for(const k of ACC){if(DISP[k]?.length&&left(k)<=0)SHOWN[k]=DISP[k][0];else delete SHOWN[k]}saveShown();write("blockfarm1_disp",DISP)}
 let wingPic="";
 function wingPair(){return WINGURL}
 const accSrc=k=>k==="G"?gloveImg.toDataURL():k==="Y"?wingPair():k==="U"?hairImg.src:neckImg.src;
@@ -2471,11 +2477,14 @@ if(opt.skin==="#b8485c")opt.skin="#e94756";
 function setZoom(v){opt.zoom=Math.min(2,Math.max(.5,v||1));write(KEY+"_opt",opt)}
 $("zin").onclick=()=>setZoom(opt.zoom*1.2);
 // layar penuh: otomatis pada sentuhan pertama, atau lewat tombol
-const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsRoot=document.documentElement,
-fsOn=()=>{const f=fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen;if(!f)return false;try{const r=f.call(fsRoot);r&&r.catch(()=>{})}catch(e){}return true};
-$("fs").onclick=()=>{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(!fsOn())say("Browser ini tidak mendukung layar penuh. Tambahkan ke Layar Utama.")};
-addEventListener("click",e=>{if(!fsEl()&&!(e.target.closest&&e.target.closest("#fs")))fsOn()},{capture:true,once:true});
-addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"&&!fsEl()&&!(e.target.closest&&e.target.closest("#fs")))fsOn()},{capture:true,once:true});
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsRoot=document.documentElement;
+let fsOff=false; // true kalau pemain sengaja keluar lewat tombol
+// kunci landscape asli supaya keyboard dan chat ikut miring
+const lockLand=()=>{try{const r=screen.orientation?.lock?.("landscape");r&&r.catch(()=>{})}catch(e){}};
+const fsOn=()=>{const f=fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen;if(!f)return false;try{const r=f.call(fsRoot,{navigationUI:"hide"});r&&r.then?r.then(lockLand,()=>{}):setTimeout(lockLand,300)}catch(e){}return true};
+$("fs").onclick=()=>{if(fsEl()){fsOff=true;(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{fsOff=false;if(!fsOn())say("Browser ini tidak mendukung layar penuh. Buka di Chrome.")}};
+// coba lagi di setiap sentuhan selama belum layar penuh
+addEventListener("click",e=>{if(!fsOff&&!fsEl()&&!(e.target.closest&&e.target.closest("#fs,input")))fsOn()},true);
 $("zout").onclick=()=>setZoom(opt.zoom/1.2);
 $("worlds").onclick=lobby;
 // ---- bilah informasi yang bisa ditarik ----
@@ -3288,7 +3297,14 @@ function cleanOffer(o){
   return Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>isKey(k)?n===1&&k==="WK_"+wname&&!!S.lock&&giftUser(S.lock.owner)===TR.u&&giftUser(TR.m)===TR.u:okItem(k)&&Number.isInteger(n)&&n>0&&n<=200).slice(0,4));
 }
 // barang yang diterima tidak boleh membuat tumpukan lebih dari 200
-const tradeFull=t=>Object.entries(t.their).find(([k,n])=>!isKey(k)&&(S.inv[k]||0)-(t.mine[k]||0)+n>MAXINV);
+const tradeMax=t=>Object.entries(t.their).find(([k,n])=>!isKey(k)&&(S.inv[k]||0)-(t.mine[k]||0)+n>MAXINV);
+// item yang butuh slot baru harus muat, supaya tidak masuk cadangan yang tak terlihat
+const tradeFull=t=>{
+  const over=tradeMax(t);if(over)return over;
+  const baru=Object.entries(t.their).filter(([k])=>!isKey(k)&&!ACC.includes(k)&&!noSlot(k)&&!(S.inv[k]>0));
+  const lepas=Object.entries(t.mine).filter(([k,n])=>!isKey(k)&&!ACC.includes(k)&&!noSlot(k)&&S.inv[k]===n).length;
+  return baru.length>Math.max(0,invCap()-invUsed())+lepas?baru[0]:undefined;
+};
 const canGive=(k,n)=>isKey(k)?k===myKey()&&!!TR.m:have(k)>=n;
 function offerAdd(k){
   if(!TR.mine[k]&&Object.keys(TR.mine).length>=4)return say("Maksimal 4 jenis item.");
@@ -3362,7 +3378,7 @@ function tradePanel(){
   box.querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>{if(TR.mine[b.dataset.off])qtyPanel(b.dataset.off)});
   box.querySelectorAll(".tclose").forEach(b=>b.onclick=()=>tradeCancel());
   $("ttx").onclick=()=>tradeCancel();
-  $("tta").onclick=()=>{if(TR.conf)return confirmPanel();if(!Object.keys(TR.mine).length&&!Object.keys(TR.their).length)return say("Tawaran masih kosong.");const full=tradeFull(TR);if(full)return say(`Tas penuh: ${nameOf(full[0])} maksimal ${MAXINV}.`);TR.myOk=true;tsend({a:"ok",give:sig(TR.mine),get:sig(TR.their)});if(TR.theirOk){confirmPanel();tradePanel()}else tradePanel()};
+  $("tta").onclick=()=>{if(TR.conf)return confirmPanel();if(!Object.keys(TR.mine).length&&!Object.keys(TR.their).length)return say("Tawaran masih kosong.");const full=tradeFull(TR);if(full)return say(`Tas penuh: tidak ada tempat untuk ${nameOf(full[0])}. Kosongkan slot atau upgrade tas.`);TR.myOk=true;tsend({a:"ok",give:sig(TR.mine),get:sig(TR.their)});if(TR.theirOk){confirmPanel();tradePanel()}else tradePanel()};
   try{tradeFace($("tfa"),true);tradeFace($("tfb"),false)}catch(e){}
 }
 function confirmPanel(){
@@ -3385,7 +3401,7 @@ async function tradeCommit(){
   const t=TR;if(!t)return;
   if(!window.bwRpc||!t.u)return tradeCancel("Login dulu untuk trade.");
   if(!Object.entries(t.mine).every(([k,n])=>canGive(k,n)))return tradeCancel("Item tidak cukup, trade dibatalkan.");
-  if(tradeFull(t))return tradeCancel("Tas penuh (maks 200), trade dibatalkan.");
+  if(tradeFull(t))return tradeCancel("Tas penuh, trade dibatalkan. Kosongkan slot atau upgrade tas.");
   const keys=[...Object.keys(t.mine).filter(isKey).map(k=>({w:k.slice(3),from:me,to:t.m})),...Object.keys(t.their).filter(isKey).map(k=>({w:k.slice(3),from:t.m,to:me}))];
   setHold(t.tid,{give:t.mine,get:t.their,n:t.n,to:t.id,at:Date.now(),keys});
   for(const[k,n]of Object.entries(t.mine))if(!isKey(k))add(k,-n);save();
