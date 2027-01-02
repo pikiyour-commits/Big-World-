@@ -2892,13 +2892,13 @@ let titles={creator:false,legend:false,dr:false};
 const ownKey=()=>"blockfarm1_owned_"+String(me).toLowerCase();
 const owned=()=>{try{return JSON.parse(localStorage.getItem(ownKey()))||[]}catch(e){return[]}};
 const ownsTitle=k=>isDev()||(k==="water"?xpOf().lv>=125:owned().includes(k));
-setInterval(()=>{if(me)for(const k of["creator","legend","dr","water"])if(titles[k]&&!ownsTitle(k))titles[k]=false},500);
+setInterval(()=>{if(me)for(const k of["creator","legend","dr","water","donator"])if(titles[k]&&!ownsTitle(k))titles[k]=false},500);
 try{
   const saved=JSON.parse(localStorage.getItem("blockfarm1_title3"));
   if(saved)titles=saved;else{const old=localStorage.getItem("blockfarm1_title2");if(old!==null)titles={creator:old==="creator",legend:old==="legend",dr:old==="dr"}}
 }catch(e){}
 const waterOn=()=>!!titles.water&&(peerDraw||xpOf().lv>=125||isDev());
-const TITLES=[["creator","Content Creator"],["legend","of Legend"],["dr","Dr."]];
+const TITLES=[["donator","Donator"],["creator","Content Creator"],["legend","of Legend"],["dr","Dr."]];
 const orbImg=new Image();orbImg.src="data:image/webp;base64,UklGRv4EAABXRUJQVlA4TPEEAAAvH0AHEAG0bdsGErrp/4tT/xDR/wngBahVQ7UAWt/D4sDASNtIzcFDj96/1zMhkE3xF0mM20hSHPTuMTO+pv8TAEIKGwcB0AJgpgM/cGBDeADQ0sIAgJ2HKQw/CDIAGoAgWFlZAYKCtm0khz/s3csgIiYAZVah5Q8qpCDHtm3Vita59+HuLh1wIocOuEPOIHL31B1y6AixVFVUqWvk7veesvd/F+DWtq1aWfvcryFumVsB5GRE7g6pZKQW04NrAdoBg8zJqAAiwj/uuPdAiCRJkJLdy5tFIz5wgQOmBQRF/o82AbJj2zZtq435bNuK4sXvFPxlm2eNpyAkRJLkSJJnnz4Wxx/SMZAI/juo1rbtbFvmun8OZHqgCCyKblB4PJRAARlJGZQBMrr3vzsSBISufX0dV8TnmJkjFufM07YqvMZlvhpn59fzb4DogxCkBx1gy0EXngydF/8XUO+Y89vz4E3RWJ71mawQAM5oX9B2ym7vc/gUXKiLzl9fcijnYOIdmeUBVmf2+BAOcIBom6K9Pqtt7RvWDeJz6ZsLfzyhEJGxWru7SdXVOhuNzSoIDMvhC5IeP8+XX5/+WB4j5Tgr5SPLYVRIFuQwJQprDFGJFoXiKy6YAaN6WEoMY8TVEV/H/5ZeshXtrQWIKka1Iz4QW4lHBQYAlWp68jNoH6uXXn1+/0cUAp6yjKEAIKqFNsMdQIwAblb8IXzgJ7kUSZX4J6GRyZ0tYdoJuzXgYO8bDQwo+MfqjM+P++3Yfu+/fDyrr71sGAAYX8nxRB61CvspMDFTZi21G9oFoY0Cj/qz/rr+sebux4QzdmsA+O6gqP2fLc4Xu+9eI7z1dzniPSqxLNb9uPzAuFkAiHt1T8sdwCUAqycxjvoIxEpAVlM4BcSzeqLFrcsBGGO8WyaELYTJAMsfd2IZPAxRRYGGQod6vxZKt2h8R4wBBLCCor4t4qmNh/yzRlYLcZV44Ufn7JF5wpZ7T5wzLGXnYMbKalt8n/1fD0ZcZVZfL/8EZQAxXEaMuDKaIlAhaN/YUWcXUB2pwjW0ri3nWw7jouExXgLhAA2A8ZmxXsK0ACyBc81oCUdcApYbyzRgehItvtkASnjQPLGUJyBGmZUSga5ALDsHewumWMlqF82H81/tC1AKYhhA/NKQC5/M87bhNCsZ+sUWrggLFgGBYgVRnK8GhRAhGlUglEEAoxIVoFzdEdRCVMBALAQABnwYp9gd08TTtkRbR4QSRlhAOnE27rUqsyoGSBbdc0ua4blkUsuzubuU8WANQ22826o1z953SqFkwMYsIGIlUKDAgjACv4oAADnEuVc+OV07C8MGRBjY6KGhhhDnsljtHqHc+CIW3okHADg9XJSZ2uvb7SG9HXsd4nICoTBECOrSYLnlBRue/M2I/aMlCgAAqBHDmURVeHwzG10Z4rKoBKCqi8U3frbanHkKUAYAAGDuu8emo4nYjPiIyjOGeK+pHVLAfzVwlHP3L5wfG8LFAELn17OhSoi8yghhQBjOUAtRjcaWarXNdZ/yGudsjywgPAjzPtbLcCragVLiPVWewToJohqNEJ78Qvz3BYAIN48FzG/mqx/iA78idX1UNSQRQ+l191PzY8PZHk3KRIKoD8NZn89Y3KnSsyFg6GSKgFA/mN2tCyADRPs1TGBlIAeGkmMa1bwH8DOd3W0BoQA=";
 const gImgs={};const guildImg=k=>gImgs[k]||(gImgs[k]=Object.assign(new Image(),{src:thumb(k)}));
 // tinggi tambahan nama sesuai rambut yang dipakai
@@ -2923,11 +2923,11 @@ function drawName(){
   const shine=()=>{const p=(t/1000)%3,n=Math.floor(p),k=p-n,A=LG[n],B=LG[(n+1)%3];return `rgb(${A.map((v,j)=>Math.round(v+(B[j]-v)*k))})`};
   const water=()=>"#7df4ff"; // cyan muda
   // pulse 100%-110% tiap 1,8 detik, ikut semua ikon di samping nama
-  const lv125=waterOn()&&!titles.creator&&!titles.legend&&!((modMode&&isDev()||titles.mods)&&!nick);
+  const lv125=waterOn()&&!titles.donator&&!titles.creator&&!titles.legend&&!((modMode&&isDev()||titles.mods)&&!nick);
   // satu warna untuk semua title saat digabung: RGB > emas > merah
   const col=titles.creator?rgb:titles.legend?shine:(modMode&&isDev()||titles.mods)&&!nick?()=>"#ee9cff":waterOn()?water:titles.dr?()=>"#ff2a2a":()=>me==="@Jax"&&!nick?"#ff9a1f":ownsWorld()?OWNER_GREEN:"#fff";
   const chars=[],push=(text,wavy)=>{for(const ch of text)chars.push([ch,wavy])};
-  const bounce=titles.creator;
+  const bounce=titles.creator||titles.donator;
   if(titles.dr)chars.push(["Dr.",false]); // "Dr." satu potongan, menempel langsung ke nama
   push(shownName(),bounce);
   if(titles.legend)push(" of Legend",bounce);
@@ -2954,7 +2954,15 @@ function drawName(){
   g.lineWidth=titles.creator?2:3;g.strokeStyle="#111";
   if(lv125){g.globalAlpha=.7;g.fillStyle="#0b7f86";for(const [ch,cx,cy] of at)g.fillText(ch,cx+1.5,cy+1.5)} // bayangan teal
   else for(const [ch,cx,cy] of at)g.strokeText(ch,cx,cy);
-  at.forEach(([ch,cx,cy],i)=>{g.fillStyle=col(i);g.fillText(ch,cx,cy)});
+  // Donator: api merah, oranye, kuning mengalir dari kiri atas ke kanan bawah
+  let api=null;
+  if(titles.donator&&!titles.creator&&!titles.legend){
+    const P=54,ux=.86,uy=.5,geser=(t/22)%P-P,L=total+3*P,ax=S.x-total/2+ux*geser,ay=y-14+uy*geser;
+    api=g.createLinearGradient(ax,ay,ax+ux*L,ay+uy*L);
+    const W3=["#ff2a12","#ff8a00","#ffe325"],n=Math.ceil(L/P*3);
+    for(let i=0;i<=n;i++)api.addColorStop(i/n,W3[i%3]);
+  }
+  at.forEach(([ch,cx,cy],i)=>{g.fillStyle=api||col(i);g.fillText(ch,cx,cy)});
   g.globalAlpha=1;
   if(titles.legend){g.fillStyle="#fff7b0";for(let i=0;i<3;i++){const r=Math.max(0,Math.sin(t/220+i*2.1))*4,sx=S.x-total/2+total*(.1+i*.4),sy=y-14+(i%2)*15;g.fillRect(sx-r,sy-.75,r*2,1.5);g.fillRect(sx-.75,sy-r,1.5,r*2)}}
   g.font="700 14px Fredoka,sans-serif";
@@ -2966,7 +2974,7 @@ function drawName(){
 function titlePanel(){
   panel(`<h2>Title</h2><small>Bisa dipakai bersamaan. Level 125 hanya bisa digabung dengan Dr.</small>${[...TITLES,["water","Level 125"]].map(([k,n])=>{const on=titles[k];return `<button data-t="${k}" class="${on?"on":""}">${ownsTitle(k)?"":"🔒 "}${n}${on?" \u2714":""}</button>`}).join("")}<button id="m1">Tutup</button>`);
   $("m1").onclick=close;
-  $("box").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(!ownsTitle(k))return say(k==="water"?"Title ini terbuka di Level 125.":"Kamu belum punya title ini.");titles[k]=!titles[k];if(titles[k]){if(k==="water")titles.creator=titles.legend=false;if(k==="creator"||k==="legend")titles.water=false}try{localStorage.setItem("blockfarm1_title3",JSON.stringify(titles))}catch(e){}titlePanel()});
+  $("box").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(!ownsTitle(k))return say(k==="water"?"Title ini terbuka di Level 125.":"Kamu belum punya title ini.");titles[k]=!titles[k];if(titles[k]){if(k==="water")titles.creator=titles.legend=titles.donator=false;if(k==="donator")titles.creator=titles.legend=titles.water=false;if(k==="creator"||k==="legend")titles.water=titles.donator=false}try{localStorage.setItem("blockfarm1_title3",JSON.stringify(titles))}catch(e){}titlePanel()});
 }
 $("title").onclick=titlePanel;
 // gambar Cloud Block dari pemilik
@@ -3220,7 +3228,7 @@ setInterval(()=>{
   for(const[k,p]of peers)if(now-p.at>6000)peers.delete(k);
   if(ghost){if(wsLast!=="ghost"){cast("bye",{id:myId});wsLast="ghost"}return}
   const gap=Math.min(1200,Math.max(110,15*(peers.size+1)**2));
-  const d={id:myId,gm:[],iv:gap,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,lv:xpOf().lv,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin,cowOn?1:0],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
+  const d={id:myId,gm:[],iv:gap,n:(!nick&&(isDev()||titles.mods)?"@":"")+String(nick||me).replace(/^@/,""),fl:nick?null:myFlag(),hv:holdT>0?1:0,lv:xpOf().lv,sh:shot,z:zaps.map(z=>[z.x,z.y]),ti:nick?[]:["creator","legend","dr","water","donator","mods"].filter(k=>titles[k]||(k==="mods"&&modMode&&isDev())),x:Math.round(S.x),y:Math.round(S.y),f:face,v:Math.round(vx*10)/10,st:style,r:red,e:eyeOn,o:orbOn,w:wings,a:[Math.round(vy),floor?1:0,slip?1:0,Math.round(punchT*100)/100,sit?1:0,waveT>0?1:0,run?1:0,emoNow(),sel,glove?1:0,pick?1:0,hairOn?1:0,neckOn?1:0,riding?1:0,opt.skin,cowOn?1:0],t:says&&now<says.end?says.t:"",k:says&&now<says.end?says.end:0},j=JSON.stringify(d);
   if((j!==wsLast&&now-wsSent>=gap)||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },45);
 // ---- isi world dipakai bersama ----
@@ -3548,7 +3556,7 @@ function drawPeers(now){
         const keepN=[me,nick,titles,modMode],ti=Array.isArray(p.ti)?p.ti:[],f=p.fl;
         try{
           me="@"+String(p.n).replace(/^@/,"").slice(0,12);nick="";modMode=false;sel="";
-          titles={};for(const k of["creator","legend","dr","water","mods"])titles[k]=ti.includes(k);
+          titles={};for(const k of["creator","legend","dr","water","donator","mods"])titles[k]=ti.includes(k);
           peerFlag={c:f&&/^[A-Z]{2}$/.test(f.c)?f.c:"",hide:!!(f&&f.hide)};
           peerDraw=true;drawName();if(wrench){g.font="700 14px Fredoka,sans-serif";const bx=S.x+g.measureText(shownName()).width/2+5,by=S.y-44;g.drawImage(wrenchImg,bx,by,16,16);peerBoxes.push({x:bx-5,y:by-5,id:p.id})}
         }finally{[me,nick,titles,modMode]=keepN;peerFlag=null;peerDraw=false}
@@ -3829,8 +3837,8 @@ let megaDoc=null,megaLast=0;
 const OWNER_GREEN="#3dff5c";
 const ownsWorld=()=>!!(S.lock&&S.lock.owner===me);
 // warna nama di Megaphone mengikuti title pengirim
-const NAME_STYLE={mods:"color:#ee9cff",creator:"animation:mgrgb 2s linear infinite",legend:"animation:mgshine 3s linear infinite",water:"color:#7df4ff;opacity:.7;text-shadow:1px 1px 0 #0b7f86",dr:"color:#ff2a2a",dev:"color:#ff9a1f",owner:"color:"+OWNER_GREEN,none:"color:#fff"};
-const nameStyle=()=>(modMode&&isDev()||titles.mods)&&!nick?"mods":titles.creator?"creator":titles.legend?"legend":waterOn()?"water":titles.dr?"dr":isDev()&&!nick?"dev":ownsWorld()?"owner":"none";
+const NAME_STYLE={donator:"background:linear-gradient(135deg,#ff2a12,#ff8a00,#ffe325,#ff2a12) 0 0/200% 200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mgfire 1.6s linear infinite",mods:"color:#ee9cff",creator:"animation:mgrgb 2s linear infinite",legend:"animation:mgshine 3s linear infinite",water:"color:#7df4ff;opacity:.7;text-shadow:1px 1px 0 #0b7f86",dr:"color:#ff2a2a",dev:"color:#ff9a1f",owner:"color:"+OWNER_GREEN,none:"color:#fff"};
+const nameStyle=()=>(modMode&&isDev()||titles.mods)&&!nick?"mods":titles.creator?"creator":titles.legend?"legend":titles.donator?"donator":waterOn()?"water":titles.dr?"dr":isDev()&&!nick?"dev":ownsWorld()?"owner":"none";
 {const c=document.createElement("style");c.textContent="@keyframes mgwave{0%,100%{transform:translateY(-2.5px)}50%{transform:translateY(2.5px)}}@keyframes mgrgb{0%,100%{color:#ff5c5c}20%{color:#ffe14d}40%{color:#4dff7c}60%{color:#4de1ff}80%{color:#c77dff}}@keyframes mgshine{0%,100%{color:#ffd71e}33%{color:#fff}66%{color:#d6a8ff}}";document.head.appendChild(c)}
 function showMega(v){
   const from=String(v.from).replace(/^@/,"").slice(0,14),world=String(v.w).slice(0,12),msg=String(v.msg).slice(0,100);
@@ -3924,7 +3932,7 @@ function sendServer(msg){
 (async()=>{try{const db=window.claude&&await window.claude.use("db");if(!db)return;annDoc=db.doc("announce/latest");let last=0;
  annDoc.onSnapshot(s=>{const v=s.exists&&s.data();if(!v||v.t===last)return;const fresh=Date.now()-v.t<60000;last=v.t;if(fresh&&!document.getElementById("ann"))announce(v.from,v.msg)},()=>{})}catch(e){}})();
 // ---- /givet: title dikirim hanya ke pemain tujuan ----
-const TNAME={creator:"Content Creator",legend:"of Legend",dr:"Dr."};
+const TNAME={donator:"Donator",creator:"Content Creator",legend:"of Legend",dr:"Dr."};
 function sendPosition(text){
  const a=text.replace(/^:\s*/,"").split(/\s+/).filter(Boolean),off=a[1]?.toLowerCase()==="off",name=a[0]||"";
  if(!nameKey(name))return "Contoh: /sendposition NamaPemain  (cabut: /sendposition NamaPemain off)";
@@ -3938,7 +3946,7 @@ function sendPosition(text){
 const nameKey=n=>String(n).trim().replace(/^@/,"").toLowerCase().replace(/[^a-z0-9_-]/g,"~");
 function getTitle(from,t){try{localStorage.setItem(ownKey(),JSON.stringify([...new Set([...owned(),t])]))}catch(e){}titles[t]=true;if(t!=="dr")titles.water=false;write("blockfarm1_title3",titles);announce(from,"You get a "+TNAME[t]+" title")}
 function giveTitle(t,name){
- if(!TNAME[t]||!nameKey(name))return "Contoh: /givet legend NamaPemain (creator, legend, atau dr)";
+ if(!TNAME[t]||!nameKey(name))return "Contoh: /givet legend NamaPemain (donator, creator, legend, atau dr)";
  const from="@"+String(shownName()).replace(/^@/,"");
  if(nameKey(name)===nameKey(shownName())){getTitle(from,t);return "Title dipakai."}
  if(!giftDb&&window.bwApi){sendGift(name,t,true).then(()=>say("Title "+TNAME[t]+" dikirim ke "+name+".")).catch(giftFail);return "Mengirim title..."}
@@ -3956,7 +3964,7 @@ setInterval(async()=>{
     const rows=await window.bwApi("/rest/v1/bw_gifts?select=title,active&username=eq."+encodeURIComponent(giftUser(who)));
     if(who!==me)return;
     for(const r of rows){
-      const t=r.title;if(!["creator","legend","dr","water","mods"].includes(t))continue;
+      const t=r.title;if(!["creator","legend","dr","water","donator","mods"].includes(t))continue;
       const has=owned().includes(t);
       if(r.active&&!has){
         if(t==="mods"){localStorage.setItem(ownKey(),JSON.stringify([...owned(),t]));titles.mods=true;write("blockfarm1_title3",titles);announce("Jax","You get a Moderator title")}
@@ -5031,5 +5039,6 @@ document.getElementById("buyno").onclick=tutup;
 document.getElementById("buyyes").onclick=()=>{const b=tunggu;tutup();if(b&&b.isConnected){lolos=true;try{b.click()}finally{lolos=false}}};
 })();
 </script>
+<style>@keyframes mgfire{from{background-position:100% 100%}to{background-position:-100% -100%}}</style>
 </body>
 </html>
