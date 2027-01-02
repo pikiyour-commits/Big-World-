@@ -2,6 +2,8 @@
 <html lang="id">
 <head>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Big World</title>
 <meta name="claude:search" content="Big World adalah game sandbox 2D di browser: hancurkan blok, pasang blok, tanam benih, splice, dan panen. Ada tombol sentuh untuk HP dan kontrol keyboard. Mirip genre game bertani blok.">
@@ -199,7 +201,7 @@ window.bwDone=()=>{if(end)return;end=true;clearInterval(t);p=100;show();setTimeo
 setTimeout(window.bwDone,8000)})()</script>
 <div id="top"><div id="tophead"><b>[BIG WORLD]</b><span id="msg">Selamat datang di Big World!</span></div><div id="log" hidden></div><i id="topgrip">≡</i></div>
 <div id="card"><canvas id="pava" width="60" height="60"></canvas><div id="pinfo"><div class="line"><b id="pname">@Jax</b><em id="plv">Tingkat 1</em></div><div class="line"><div class="xpbar"><i id="pfill"></i></div><small id="pxp"></small></div><div class="line gemline"><img id="pgem" alt="gems" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span id="gems">0</span></div></div><button id="shop" aria-label="Toko">+</button></div>
-<div id="side"><button id="bag">🎒 Tas</button><button id="worlds">🌍 World</button><button id="zout" aria-label="Perkecil">🔍−</button><button id="zin" aria-label="Perbesar">🔍+</button><button id="menu" hidden>☰</button><button id="help">📖 Resep</button><button id="run">Lari</button><button id="sit">Duduk</button><button id="wave">Sapa</button><button id="quest">📜 Quest</button><button id="title">🏷 Title</button><button id="dev" style="color:#ff9a1f" hidden>⌨ DEV</button><button id="wing" hidden>❄ Sayap</button><button id="glove" hidden>🥊 Sarung</button></div>
+<div id="side"><button id="bag">🎒 Tas</button><button id="worlds">🌍 World</button><button id="fs" aria-label="Layar penuh">⛶ Penuh</button><button id="zout" aria-label="Perkecil">🔍−</button><button id="zin" aria-label="Perbesar">🔍+</button><button id="menu" hidden>☰</button><button id="help">📖 Resep</button><button id="run">Lari</button><button id="sit">Duduk</button><button id="wave">Sapa</button><button id="quest">📜 Quest</button><button id="title">🏷 Title</button><button id="dev" style="color:#ff9a1f" hidden>⌨ DEV</button><button id="wing" hidden>❄ Sayap</button><button id="glove" hidden>🥊 Sarung</button></div>
 <div id="hud"><button id="left" aria-label="Kiri"><svg viewBox="0 0 24 24" width="36" height="36" fill="#cfe6fb" style="transform:rotate(-90deg)" aria-hidden="true"><path d="M12 3l10 10h-6v8H8v-8H2z"/></svg></button><button id="right" aria-label="Kanan"><svg viewBox="0 0 24 24" width="36" height="36" fill="#cfe6fb" style="transform:rotate(90deg)" aria-hidden="true"><path d="M12 3l10 10h-6v8H8v-8H2z"/></svg></button><button id="down" aria-label="Turun" hidden><svg viewBox="0 0 24 24" width="36" height="36" fill="#cfe6fb" style="transform:rotate(180deg)" aria-hidden="true"><path d="M12 3l10 10h-6v8H8v-8H2z"/></svg></button><button id="jump" aria-label="Lompat"><svg viewBox="0 0 24 24" width="36" height="36" fill="#cfe6fb" style="transform:rotate(0deg)" aria-hidden="true"><path d="M12 3l10 10h-6v8H8v-8H2z"/></svg></button><button id="punch" aria-label="Pukul">👊🏻</button></div>
 <div id="inv"><button id="grip" aria-label="Tarik tas ke atas atau bawah">≡</button><div id="quick"></div><div id="drawer"><nav id="tabs"></nav><div id="mid"><input id="find" placeholder="Cari nama item" aria-label="Cari item"><div id="bar"></div></div><div id="acts"><button data-a="recycle">Daur ulang</button><button data-a="store">Toko</button><button data-a="drop">Jatuhkan</button><button data-a="info">Info</button><button data-a="fav">Favorit</button></div></div></div>
 <div id="rail"><button id="r-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="20" rx="2" fill="#fff"/><path d="M7 7h11M7 12h11M7 17h11M5 7h.5M5 12h.5M5 17h.5" stroke="#2a8fd0" stroke-width="2"/></svg></button><button id="r-chat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M12 3c6 0 10 3 10 7.5S18 18 12 18l-6 4 1.5-5C4 15.500 2 13 2 10.500 2 6 6 3 12 3z" fill="#fff"/></svg></button><button id="r-emo" aria-label="Emote"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><circle cx="8.5" cy="9.500" r="1.8" fill="#2a8fd0"/><circle cx="15.500" cy="9.500" r="1.8" fill="#2a8fd0"/><path d="M7 14q5 5 10 0" fill="none" stroke="#2a8fd0" stroke-width="2"/></svg></button><button id="r-top" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><rect x="2" y="12" width="6.500" height="10" fill="#d8dee6"/><rect x="8.800" y="7" width="6.500" height="15" fill="#ffd21f"/><rect x="15.600" y="15" width="6.500" height="7" fill="#c8813c"/><g font-size="6" font-weight="700" fill="#222" text-anchor="middle"><text x="5" y="19">2</text><text x="12" y="15">1</text><text x="19" y="21">3</text></g></svg></button></div>
@@ -2255,6 +2257,7 @@ function drawEmoteFx(now){
   else if(k==="dance")for(let i=0;i<3;i++){const p=(now/1100+i/3)%1;g.globalAlpha=1-p;g.font="700 17px sans-serif";g.fillStyle=["#ffd92e","#ff6fae","#7dff3a"][i];g.fillText(i%2?"♫":"♪",x+(i-1)*20+Math.sin(p*6)*5,y+14-p*34)}
   g.restore();
 }
+let enterZ=0; // sisa animasi masuk world (detik)
 function frame(now){
   const dt=Math.min((now-last)/1000||0,.033);last=now;
   if(!ghost&&!ghostp&&S.y>H*T-15){S.x=(DX+.5)*T;S.y=(DY+1)*T-15;vy=0} // keluar ghost di bawah dunia: kembali ke pintu
@@ -2262,6 +2265,7 @@ function frame(now){
   PX=Math.max(1,Math.round(T*dpr*opt.zoom))/T; // piksel layar per satuan game
   let ek=0;
   if(exitFx){exitFx.t+=dt;ek=Math.min(1,exitFx.t/DUR_EXIT);ek=ek*ek*(3-2*ek);PX*=1+ek*2.6}
+  if(enterZ>0){enterZ=Math.max(0,enterZ-dt);const a=enterZ/.9;PX*=1+.18*a*a*(3-2*a)}
   const z=PX/dpr,w=cw/z,h=ch/z;
   cv.style.imageRendering=opt.hd?"auto":"pixelated";
   if(!opt.hd){if(flakes.length>30)flakes.splice(0,flakes.length-30);if(bits.length>40)bits.splice(0,bits.length-40)}
@@ -2457,6 +2461,12 @@ let opt={zoom:1,snow:true,mount:true,sound:true,skin:"#f8c9a0",...read(KEY+"_opt
 if(opt.skin==="#b8485c")opt.skin="#e94756";
 function setZoom(v){opt.zoom=Math.min(2,Math.max(.5,v||1));write(KEY+"_opt",opt)}
 $("zin").onclick=()=>setZoom(opt.zoom*1.2);
+// layar penuh: otomatis pada sentuhan pertama, atau lewat tombol
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsRoot=document.documentElement,
+fsOn=()=>{const f=fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen;if(!f)return false;try{const r=f.call(fsRoot);r&&r.catch(()=>{})}catch(e){}return true};
+$("fs").onclick=()=>{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(!fsOn())say("Browser ini tidak mendukung layar penuh. Tambahkan ke Layar Utama.")};
+addEventListener("click",e=>{if(!fsEl()&&!(e.target.closest&&e.target.closest("#fs")))fsOn()},{capture:true,once:true});
+addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"&&!fsEl()&&!(e.target.closest&&e.target.closest("#fs")))fsOn()},{capture:true,once:true});
 $("zout").onclick=()=>setZoom(opt.zoom/1.2);
 $("worlds").onclick=lobby;
 // ---- bilah informasi yang bisa ditarik ----
@@ -2533,6 +2543,7 @@ function drawLoot(){
   S.loot=(S.loot||[]).filter(l=>{
     if(death<=0&&Date.now()-(l.at||0)>300&&Math.abs(l.x-S.x)<24&&Math.abs(l.y-S.y)<30){const t=Math.min(l.n||1,room(l.k));if(t>0){add(l.k,t);logHistory(`mengambil ${t} ${nameOf(l.k)}`);sfx("gem");say(`Mengambil ${t} ${nameOf(l.k)}.`);l.n=(l.n||1)-t;if(l.n<=0)return false}else if(Date.now()-fullAt>3000){fullAt=Date.now();say(`Tas penuh: ${nameOf(l.k)} maksimal ${MAXINV}.`)}}
     const url=icon(l.k).match(/src="([^"]+)"/)[1],img=lootCache[url]||(lootCache[url]=Object.assign(new Image(),{src:url}));g.drawImage(img,l.x-9,l.y-9+Math.sin(performance.now()/300+l.x)*3,18,18);
+    if((l.n||1)>1){const ty=l.y+11+Math.sin(performance.now()/300+l.x)*3;g.save();g.font="700 10px Fredoka,sans-serif";g.textAlign="center";g.lineWidth=3;g.lineJoin="round";g.strokeStyle="#000";g.strokeText(l.n,l.x,ty);g.fillStyle="#fff";g.fillText(l.n,l.x,ty);g.restore()}
     return true;
   });
 }
@@ -2758,7 +2769,7 @@ function travel(n,done){
   $("loadname").textContent=n;$("loading").hidden=false;
   const t0=performance.now(),tick=()=>{const p=Math.min(100,1+Math.floor((performance.now()-t0)/500*99));$("loadpct").textContent=p+"%";$("loadbar").style.width=p+"%";if(p<100)requestAnimationFrame(tick)};tick();
   setTimeout(()=>{if(n!==wname){save();load(n);hit="";hits=0;bits=[];flakes=[];zaps=[];shot=null;death=0;save()}else{S.cp=null;S.x=(DX+.5)*T;S.y=(DY+1)*T-15;vx=vy=0;save()}},250);
-  setTimeout(()=>{$("loading").hidden=true;loading=false;sfx("enter");done&&done()},600);
+  setTimeout(()=>{$("loading").hidden=true;loading=false;enterZ=.9;sfx("enter");done&&done()},600);
 }
 // ---- world populer, sama untuk semua pemain (baris khusus _VISITS di bw_worlds) ----
 let popVisits={},popEnter=null;
@@ -4788,7 +4799,7 @@ addEventListener("load",()=>setTimeout(()=>{
   const old=nid("Daisy");
   if(FLW>=0&&old>=0){const t=TEX[old],u=URLS[old];I[old][0]="White Daisy";I[FLW][0]="Daisy";TEX[FLW]=t;URLS[FLW]=u;SEEDS[FLW]=seedURL(t);FLAT.add(FLW)}
   // layar pemuatan ditutup setelah semua gambar (termasuk tanah) sudah yang asli
-  setTimeout(()=>window.bwDone(),700);
+  setTimeout(()=>{window.bwDone();setTimeout(()=>enterZ=.9,350)},700);
 },350));
 // ---- wallpaper warna: desain dan bentuk sama dengan blok warna, sedikit lebih gelap, tidak padat ----
 const WPL=[];
