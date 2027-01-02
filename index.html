@@ -4850,13 +4850,19 @@ for(const [nama,hex,a,b,n] of [
   ["Light Blue","86cdff","Blue","White",2],
   ["Light Green","9ee872","Green","White",2],
   ["Blue Grey","7690b0","Blue","Grey",2],
-  ["Light Brown","cc9a66","Brown","White",2]]){
+  ["Light Brown","cc9a66","Brown","White",2],
+  ["Light Purple","cfa6ff","Purple","White",2]]){
   const x=nid(a+" Wallpaper"),y=nid(b+" Wallpaper"),src=nid("Blue Block");
   if(x<0||y<0||src<0)continue;
   const id=I.length;
   I[id]=[nama+" Wallpaper","#"+hex,I[src][2],I[src][3]];I[id][5]=.3;
   TEX[id]=cnv(64);NOSOLID.add(id);WP.add(id);GEMV[id]=GEMV[src];pakaiR(id,RW+n);
   R.push([x,y,id]);MIX.push([id,hex]);
+}
+// warna biasa yang cerah (tidak digelapkan), putih benar-benar putih
+for(const [nama,hex] of [["Red","f0343c"],["Orange","ff8c14"],["Yellow","ffe21f"],["White","ffffff"]]){
+  const id=nid(nama+" Wallpaper");if(id<0)continue;
+  MIX.push([id,hex]);I[id][1]="#"+hex;
 }
 // bentuk sama dengan blok warna, hanya warnanya diganti
 function warnai(t,hex){
@@ -4867,7 +4873,8 @@ function warnai(t,hex){
   const m=sum/num||128;
   for(let i=0;i<d.length;i+=4){
     const v=L(i),k=v<=m?v/m:(v-m)/(255-m||1);
-    for(let j=0;j<3;j++)d[i+j]=(v<=m?rgb[j]*k:rgb[j]+(255-rgb[j])*k)*.88;
+    const s=hex==="ffffff"?.86+.14*Math.min(1,k):k; // bayangan putih dibuat tipis
+    for(let j=0;j<3;j++)d[i+j]=v<=m?rgb[j]*s:rgb[j]+(255-rgb[j])*k;
   }
   q.putImageData(im,0,0);return c;
 }
@@ -4877,7 +4884,7 @@ function gambarWP(){
     const c=warnai(t,hex);TEX[id]=c;URLS[id]=c.toDataURL();SEEDS[id]=seedURL(c);if(FLAT.has(src))FLAT.add(id);
   }
   for(const [src,id] of WPL){
-    const t=TEX[src];if(!t)continue;
+    const t=TEX[src];if(!t||MIX.some(x=>x[0]===id))continue;
     const c=cnv(t.width),q=c.getContext("2d");c.height=t.height;q.drawImage(t,0,0);
     q.globalCompositeOperation="source-atop";q.fillStyle="rgba(0,0,0,.38)";q.fillRect(0,0,c.width,c.height);
     TEX[id]=c;URLS[id]=c.toDataURL();SEEDS[id]=seedURL(c);if(FLAT.has(src))FLAT.add(id);
