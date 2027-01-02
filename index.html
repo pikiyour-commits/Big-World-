@@ -270,9 +270,10 @@ function drawDoorBlock(b,x,y,px,py){
 }
 const connects=b=>PLATS.has(b)||/Hedge$/.test(I[b][0])||(!NOSOLID.has(b)&&!["Bookshelf","Chandelier","Asteroid"].includes(I[b][0]));
 // gambar dibagi 9 bagian; sisi yang bertetangga blok sejenis memakai bagian dalam agar garis tepinya hilang
+const WP=new Set(); // wallpaper warna
 function drawJoined(b,x,y,px,py){
   const t=TEX[b],W=t.width,H=t.height,plat=PLATS.has(b),soft=FLAT.has(b)||plat&&W>32;
-  const k=/ Block$/.test(I[b][0])&&soft?.27:soft?.16:.07,sb=W*k,db=Math.round(T*k*PX)/PX; // blok warna dipotong lebih dalam agar kilaunya tidak berulang
+  const k=(/ Block$/.test(I[b][0])||WP.has(b))&&soft?.27:soft?.16:.07,sb=W*k,db=Math.round(T*k*PX)/PX; // blok warna dipotong lebih dalam agar kilaunya tidak berulang
   const L=get(x-1,y)===b,R2=get(x+1,y)===b,U=!plat&&get(x,y-1)===b,D=!plat&&get(x,y+1)===b;
   const cols=[[L?sb:0,sb,0,db],[sb,W-2*sb,db,T-2*db],[R2?W-2*sb:W-sb,sb,T-db,db]];
   const rows=[[U?sb:0,sb,0,db],[sb,H-2*sb,db,T-2*db],[D?H-2*sb:H-sb,sb,T-db,db]];
@@ -333,7 +334,7 @@ function blockBase(b,x,y,px,py){
   // rumput yang tertimpa rumput atau tanah digambar sebagai tanah, agar tidak ada garis hijau di tengah
   const above=get(x,y-1),buried=false&&(above===b||above===1);
   if(buried)g.drawImage(TEX[1],px,py,T,T);
-  else if(b!==1&&b!==3&&connects(b))drawJoined(b,x,y,px,py);else g.drawImage(TEX[b],px,py+(I[b][0]==="Asteroid"?Math.sin(performance.now()/380+x*.9)*4-4:0),T,T);
+  else if(b!==1&&b!==3&&(connects(b)||WP.has(b)))drawJoined(b,x,y,px,py);else g.drawImage(TEX[b],px,py+(I[b][0]==="Asteroid"?Math.sin(performance.now()/380+x*.9)*4-4:0),T,T);
   if(NOSOLID.has(b)||FLAT.has(b))return;
   const top=!get(x,y-1)||NOSOLID.has(get(x,y-1)); // rumput tetap ada di bawah benda yang tidak padat
   g.fillStyle="#2a170c99";
@@ -4789,6 +4790,28 @@ addEventListener("load",()=>setTimeout(()=>{
   // layar pemuatan ditutup setelah semua gambar (termasuk tanah) sudah yang asli
   setTimeout(()=>window.bwDone(),700);
 },350));
+// ---- wallpaper warna: desain dan bentuk sama dengan blok warna, sedikit lebih gelap, tidak padat ----
+const WPL=[];
+for(const w of ["Aqua","Black","Blue","Brown","Green","Grey","Orange","Purple","Red","White","Yellow"]){
+  const src=nid(w+" Block");if(src<0)continue;
+  const id=I.length,a=I[src];
+  I[id]=[w+" Wallpaper",a[1],a[2],a[3],a[4],a[5]];TEX[id]=cnv(64);NOSOLID.add(id);WP.add(id);
+  GEMV[id]=GEMV[src];RAR[id]=RAR[src];WPL.push([src,id]);
+  // resep: blok warna + latar
+  const bg=[CAVE,nid("Rock Background"),nid("Brick Background"),nid("Wooden Background")].find(g=>g>=0&&!R.some(r=>(r[0]===src&&r[1]===g)||(r[0]===g&&r[1]===src)));
+  if(bg!==undefined)R.push([src,bg,id]);
+}
+function gambarWP(){
+  for(const [src,id] of WPL){
+    const t=TEX[src];if(!t)continue;
+    const c=cnv(t.width),q=c.getContext("2d");c.height=t.height;q.drawImage(t,0,0);
+    q.globalCompositeOperation="source-atop";q.fillStyle="rgba(0,0,0,.38)";q.fillRect(0,0,c.width,c.height);
+    TEX[id]=c;URLS[id]=c.toDataURL();SEEDS[id]=seedURL(c);if(FLAT.has(src))FLAT.add(id);
+  }
+  barSig="";
+}
+gambarWP();
+addEventListener("load",()=>[700,2500].forEach(ms=>setTimeout(gambarWP,ms)));
 let rl=null;
 function signPanel(x,y){
   const k=x+","+y;
