@@ -2529,7 +2529,7 @@ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
   const a=b.dataset.a,item=sel&&sel!=="W";
   if(a==="store")return shop();
   if(a==="drop"&&dropK&&have(dropK)>0){const k=dropK,box=nearBox();if(box)return stash(box,k);
-    return amountPanel(k,"Jatuhkan",n=>{n=Math.min(n,have(k));if(n<1)return;(S.loot||=[]).push({k,n,x:S.x+face*T*1.6,y:S.y,at:Date.now()});add(k,-n);if(!have(k))unequip(k);save();logHistory(`menjatuhkan ${n} ${nameOf(k)}`);say(`Dijatuhkan ${n}. Sentuh untuk mengambilnya lagi.`)})}
+    return amountPanel(k,"Jatuhkan",n=>{n=Math.min(n,have(k));if(n<1)return;if(!addLoot(k,n,S.x+face*T*1.6,S.y))return;add(k,-n);if(!have(k))unequip(k);save();logHistory(`menjatuhkan ${n} ${nameOf(k)}`);say(`Dijatuhkan ${n}. Sentuh untuk mengambilnya lagi.`)})}
   if(!item)return say("Pilih item di tas dulu.");
   if(a==="drop"&&sel==="FL")return say("First World Lock tidak bisa dijatuhkan.");
   if(a==="drop"){const box=nearBox();if(box)return stash(box,sel)}
@@ -2540,7 +2540,7 @@ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
     $("m1").onclick=close;return}
   if(String(sel).startsWith("WK_"))return say("World Key hanya bisa dipindahkan lewat trade.");
   if(a==="drop"){const k=sel;return amountPanel(k,"Jatuhkan",n=>{
-    (S.loot||=[]).push({k,n,x:S.x+face*T*1.6,y:S.y,at:Date.now()});add(k,-n);save();logHistory(`menjatuhkan ${n} ${nameOf(k)}`);say(`Dijatuhkan ${n}. Sentuh untuk mengambilnya lagi.`)})}
+    if(!addLoot(k,n,S.x+face*T*1.6,S.y))return;add(k,-n);save();logHistory(`menjatuhkan ${n} ${nameOf(k)}`);say(`Dijatuhkan ${n}. Sentuh untuk mengambilnya lagi.`)})}
   if(LOCKS[sel])return say("Kunci tidak bisa didaur ulang.");
   const k=sel,each=Math.max(1,I[+k.slice(1)]?.[4]||1);
   amountPanel(k,"Daur ulang",n=>{gems+=each*n;write(KEY+"_gems",gems);add(k,-n);save();say(`Didaur ulang ${n}: +${each*n} gems.`)},n=>`Dapat ${each*n} gems`);
@@ -2559,7 +2559,15 @@ function amountPanel(k,title,done,note){
 }
 // Display Box di tempat berdiri atau tepat di depan pemain
 const nearBox=()=>[0,face,-face].map(d=>objAt(Math.floor(S.x/T)+d,Math.floor(S.y/T))).find(o=>o&&o.t==="DBOX");
-const lootCache={};
+const lootCache={},MAXLOOT=300;
+const uidLoot=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function addLoot(k,n,x,y){
+  const L=S.loot||=[],same=L.find(l=>l.k===k&&Math.abs(l.x-x)<20&&Math.abs(l.y-y)<20);
+  if(same){same.n=(same.n||1)+n;same.at=Date.now();return true}
+  if(L.length>=MAXLOOT){say("Terlalu banyak item di lantai world ini. Ambil dulu sebagian.");return false}
+  L.push({u:uidLoot(),k,n,x,y,at:Date.now()});return true;
+}
+const snapLoot=()=>{const o={};for(const l of S.loot||[])o[l.u||=uidLoot()]=J(l);return o};
 let fullAt=0;
 function drawLoot(){
   S.loot=(S.loot||[]).filter(l=>{
@@ -3196,17 +3204,20 @@ setInterval(()=>{
   if((j!==wsLast&&now-wsSent>=gap)||now-wsSent>2000){wsLast=j;wsSent=now;cast("p",d)}
 },45);
 // ---- isi world dipakai bersama ----
-const WHOLE=["areas","lock","door","doors","signs","weather","wm","scans","machines","objs","vends"],EACH=["w","cave","trees"];
+const WHOLE=["areas","lock","door","doors","signs","weather","wm","scans","machines","objs","vends"],LOOT="loot",EACH=["w","cave","trees"];
 let wsS=null,snap={},wDirty=false,wSaved=0,wBusy=false,wRetry=0;
 const J=v=>JSON.stringify(v??null);
-function takeSnap(){snap={};for(const k of WHOLE)snap[k]=J(S[k]);for(const k of EACH){snap[k]={};for(const i in S[k])snap[k][i]=J(S[k][i])}}
+function takeSnap(){snap={loot:snapLoot()};for(const k of WHOLE)snap[k]=J(S[k]);for(const k of EACH){snap[k]={};for(const i in S[k])snap[k][i]=J(S[k][i])}}
 function applyOp([k,i,v]){
+  if(k===LOOT){const L=S.loot||=[],n=L.findIndex(l=>l.u===i);
+    if(!v){if(n>=0)L.splice(n,1);delete snap.loot[i]}else{if(n>=0)L[n]=v;else L.push(v);snap.loot[i]=J(v)}
+    return}
   if(WHOLE.includes(k)){S[k]=v??undefined;snap[k]=J(v);return}
   if(!EACH.includes(k))return;
   if(v===undefined){if(S[k])delete S[k][i];delete snap[k][i]}else{(S[k]||={})[i]=v;snap[k][i]=J(v)}
 }
 function pushWorld(name,world){
-  const data={};for(const k of[...WHOLE,...EACH])data[k]=world[k];
+  const data={};for(const k of[...WHOLE,...EACH,LOOT])data[k]=world[k];
   wSending=true;
   return window.bwApi("/rest/v1/bw_worlds?on_conflict=name",{method:"POST",body:{name,data},prefer:"resolution=merge-duplicates,return=minimal"}).then(r=>{wFails=0;return r}).finally(()=>{wSending=false});
 }
@@ -3217,9 +3228,9 @@ async function pullWorld(){
   try{
     const row=(await window.bwApi("/rest/v1/bw_worlds?select=data&name=eq."+encodeURIComponent(name)))[0];
     if(world!==S)return;
-    if(row){const hadKey=!!S.lock?.key;for(const k of[...WHOLE,...EACH])if(k in row.data)S[k]=row.data[k]??undefined;if(S.lock&&S.lock.owner===me)S.lock.key=hadKey;S.trees||={};door();S.x=(DX+.5)*T;S.y=(DY+1)*T-15;save()}
+    if(row){const hadKey=!!S.lock?.key;for(const k of[...WHOLE,...EACH,LOOT])if(k in row.data)S[k]=row.data[k]??undefined;if(S.lock&&S.lock.owner===me)S.lock.key=hadKey;S.trees||={};door();S.x=(DX+.5)*T;S.y=(DY+1)*T-15;save()}
     else await pushWorld(name,world);
-    takeSnap();wsS=world;wDirty=!!row&&[...WHOLE,...EACH].some(k=>S[k]!==undefined&&!(k in row.data));say("World "+name+" tersambung.");
+    takeSnap();wsS=world;wDirty=!!row&&[...WHOLE,...EACH,LOOT].some(k=>S[k]!==undefined&&!(k in row.data));say("World "+name+" tersambung.");
   }catch(e){wFail(e)}finally{wBusy=false}
 }
 setInterval(()=>{
@@ -3229,6 +3240,9 @@ setInterval(()=>{
   const ops=[];
   for(const k of WHOLE)if(J(S[k])!==snap[k])ops.push([k,null,S[k]??null]);
   for(const k of EACH){const cur=S[k]||{};for(const i in cur)if(J(cur[i])!==snap[k][i])ops.push([k,i,cur[i]]);for(const i in snap[k])if(!(i in cur))ops.push([k,i])}
+  const cl=snapLoot();
+  for(const i in cl)if(cl[i]!==snap.loot[i])ops.push([LOOT,i,JSON.parse(cl[i])]);
+  for(const i in snap.loot)if(!(i in cl))ops.push([LOOT,i]);
   if(ops.length){for(let i=0;i<ops.length;i+=300)cast("w",{id:myId,ops:ops.slice(i,i+300)});takeSnap();wDirty=true}
   if(wDirty&&!wSending&&Date.now()-wSaved>5000){wSaved=Date.now();wDirty=false;pushWorld(wname,S).catch(e=>{wDirty=true;wFail(e)})}
 },200);
