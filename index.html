@@ -1852,7 +1852,7 @@ if(isDoor(get(x,y))){
   }
   if(blockUse(x,y))return;
   if(sel==="W"&&!isDoor(get(x,y))&&!machineAt(x,y)&&!wmAt(x,y)&&!(S.lock&&x===S.lock.x&&y===S.lock.y)&&!(S.scans||[]).some(c=>c.x===x&&c.y===y))return say("Ketuk ikon obeng di samping nama untuk info pemain.");
-  if(Math.max(Math.abs(x-Math.floor(S.x/T)),Math.abs(y-Math.floor(S.y/T)))>(sel===""?3:4))return say(sel===""?"Terlalu jauh, pukulan maksimal 3 blok.":"Terlalu jauh, maksimal 4 blok.");
+  if(Math.max(Math.abs(x-Math.floor(S.x/T)),Math.abs(y-Math.floor(S.y/T)))>3)return say(sel===""?"Terlalu jauh, pukulan maksimal 3 blok.":"Terlalu jauh, maksimal 3 blok.");
   if(x<0||y<0||x>=W||y>=H)return;
   if(x===DX&&y===DY){if(!far){if(sel)say("Ini pintu masuk world.");else{aim=null;exitDoor(x,y)}}return}
   if(locked())return say(`World ini dikunci oleh ${S.lock.owner}.`);
@@ -2117,14 +2117,14 @@ function punch(x,y){
   }
   face=(x+.5)*T<S.x?-1:1;punchT=.2;shot={x:(x+.5)*T,y:(y+.5)*T,dx,dy,t:.2,big:false};
 }
-// kotak bantu pasang block: 3 petak ke depan dan 3 petak ke atas
+// kotak bantu pasang block: 3 petak ke kiri, kanan, dan atas
 function drawPlaceGrid(){
   if(!sel||sel==="W"||!isPlaceable(sel)||death>0)return;
   const px=Math.floor(S.x/T),py=Math.floor(S.y/T),glow=.55+.2*Math.sin(performance.now()/300);
   g.save();g.lineWidth=1.5;g.lineCap="round";
-  for(let i=0;i<=3;i++)for(let j=0;j<=3;j++){
+  for(let i=-3;i<=3;i++)for(let j=0;j<=3;j++){
     if(!i&&!j)continue;
-    const x=px+i*face,y=py-j;if(x<0||x>=W||y<0||get(x,y))continue;
+    const x=px+i,y=py-j;if(x<0||x>=W||y<0||get(x,y))continue;
     const ax=x*T+3,ay=y*T+3,w=T-6,c=7;
     g.fillStyle="rgba(79,224,192,.13)";g.fillRect(ax,ay,w,w);
     g.strokeStyle=`rgba(232,255,249,${glow})`;g.beginPath();
